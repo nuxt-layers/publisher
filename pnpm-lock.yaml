@@ -171,7 +171,7 @@ importers:
     dependencies:
       '@nuxt-layers/rich-text':
         specifier: github:nuxt-layers/rich-text#master
-        version: https://codeload.github.com/nuxt-layers/rich-text/tar.gz/d1200ab5d9320cae927680bb69ddab956b37efb2(supports-color@10.2.2)
+        version: https://codeload.github.com/nuxt-layers/rich-text/tar.gz/889a5c4b7e282f98eca83c9bd99cc2f3e683c254(supports-color@10.2.2)
       zod:
         specifier: ^4.6.5
         version: 4.6.7
@@ -561,8 +561,8 @@ packages:
     resolution: {integrity: sha512-oGB+UxlgWcgQkgwo8GcEGwemoTFt3FIO9ababBmaGwXIoBKZ+GTy0pP185beGg7Llih/NSHSV2XAs1lnznocSg==}
     engines: {node: '>= 8'}
 
-  '@nuxt-layers/rich-text@https://codeload.github.com/nuxt-layers/rich-text/tar.gz/d1200ab5d9320cae927680bb69ddab956b37efb2':
-    resolution: {gitHosted: true, integrity: sha512-1JLvBP/VVgk/NNZRvRiLq7M5x9CxFegbuVaDNQOUroYGxhuWsyt3U86qxYiMRGhNakV42/TzAyESnMtFDAWEXg==, tarball: https://codeload.github.com/nuxt-layers/rich-text/tar.gz/d1200ab5d9320cae927680bb69ddab956b37efb2}
+  '@nuxt-layers/rich-text@https://codeload.github.com/nuxt-layers/rich-text/tar.gz/889a5c4b7e282f98eca83c9bd99cc2f3e683c254':
+    resolution: {gitHosted: true, integrity: sha512-0ICwFXy6N5T9iCL0fRT790Jpw7ZYh3yJv128zWuWRs1+Y0uU28Jm+2zJivwPUoQdAE8JRUI6o4Ny6UPVP/yHOw==, tarball: https://codeload.github.com/nuxt-layers/rich-text/tar.gz/889a5c4b7e282f98eca83c9bd99cc2f3e683c254}
     version: 0.0.0
     engines: {node: '>=22'}
 
@@ -2794,8 +2794,8 @@ packages:
   tar-stream@3.2.2:
     resolution: {integrity: sha512-+8NeqHRjQWH9nYlwo2gamAMImZCVzI4UoEgDpWorBt9OEfppiZn+uSkskzQKPWIZyji/C8fpWO7u69G0DX0tbg==}
 
-  tar@7.5.22:
-    resolution: {integrity: sha512-MFO/QzvtAOmJbkhOaCTvbGcFN9L9b+JunIsDwaKljSOdcLMea3NJ1k9Usz/rjdfSXTq4dfzfeS7W4p4YOAAHeA==}
+  tar@7.5.24:
+    resolution: {integrity: sha512-to/OxuCk5DeVONcjjODT7aeoRq5NIPPlfPc0tNML+wLlnf6u5BcJz97Uukv3pT3jzorkFhUevylkAiBr+ZmV2w==}
     engines: {node: '>=18'}
 
   teex@1.0.1:
@@ -3724,7 +3724,7 @@ snapshots:
       node-fetch: 2.7.0
       nopt: 8.1.0
       semver: 7.8.6
-      tar: 7.5.22
+      tar: 7.5.24
     transitivePeerDependencies:
       - encoding
       - supports-color
@@ -3741,7 +3741,7 @@ snapshots:
       '@nodelib/fs.scandir': 2.1.5
       fastq: 1.20.3
 
-  '@nuxt-layers/rich-text@https://codeload.github.com/nuxt-layers/rich-text/tar.gz/d1200ab5d9320cae927680bb69ddab956b37efb2(supports-color@10.2.2)':
+  '@nuxt-layers/rich-text@https://codeload.github.com/nuxt-layers/rich-text/tar.gz/889a5c4b7e282f98eca83c9bd99cc2f3e683c254(supports-color@10.2.2)':
     dependencies:
       mdast-util-from-markdown: 2.1.0(supports-color@10.2.2)
       mdast-util-gfm-strikethrough: 2.0.1(supports-color@10.2.2)
@@ -6401,7 +6401,7 @@ snapshots:
       - bare-buffer
       - react-native-b4a
 
-  tar@7.5.22:
+  tar@7.5.24:
     dependencies:
       '@isaacs/fs-minipass': 4.0.1
       chownr: 3.0.0
