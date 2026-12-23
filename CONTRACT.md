@@ -123,3 +123,33 @@ A screen the host draws must still:
 - Events carry identifiers, codes, counts and times only: read content through the server functions, and addresses through `getPublisherAddresses`. The types: `publisher.document-created`, `document-saved`, `review-requested`, `review-withdrawn`, `document-scheduled`, `document-published`, `document-unpublished`, `document-reopened`, `address-changed`, `document-deleted`, `person-erased`, `content-imported` and `retention-applied`.
 - **Storage.** Publisher stores only in its own PostgreSQL schema (documents, versions, links, redirects, the event outbox and its migrations); it sets no cookies and uses no browser storage. The host decides the notices and consent this needs where it operates; `STORAGE-REGISTER.md` has the detail.
 - Server functions name the user `subject`: the result of `resolveCaller`, with `subjectId` as `identityId`.
+
+
+## Privacy effective publication binding (target, additive)
+
+The publication-query interface exposes this scoped server projection. Resolve the exact publication reference against Publisher's current effective publication (not draft, schedule, withdrawn, superseded or restricted), site scope, immutable published content revision, language and effective instant. The Privacy-owned activity/purpose binding is a consumer assertion to be checked against the requested reference, not a Publisher policy or grant. Return original published source ref/revision, BCP 47 language and effectiveFrom with observedAt/validUntil limited by current exposure authority. No fallback to a different language, revision or document; not-found/unauthorised remains refused, stale/uncertain publication returns unknown. Use existing published-document/address querying and owner version state; address alone is not publication provenance. No new browser route, publication effect, consent or legal qualification.
+
+The following structural types are owned by this provider's public contract and need no reverse dependency on Privacy. Bind the declared facet to Privacy's matching consumer port. No context field is a credential: re-establish and check registered caller/workload, precise purpose, scope, resource, revision and expiry at the provider boundary. Reference revision is source-owned and opaque; UTC time is canonical. A verified result establishes only the observed provider fact (including verified negative states); expired, incomplete or contradictory results cannot support positive downstream use. All proposed exports are target specifications and do not claim implementation, operational acceptance or release. Existing signatures and compatibility versions remain unchanged; no alternate production fallback.
+
+```ts
+export namespace PrivacyBinding {
+  export type Identifier = string
+  export type Instant = string
+  export type Scope = { installationId: Identifier; kind: 'installation' }
+    | { installationId: Identifier; kind: 'tenant'; tenantId: Identifier; ownerGroupId: Identifier }
+  export type SourceRef = { owner: string; type: string; id: Identifier; scope: Scope; revision?: string }
+  export type Authority = { scope: Scope; controller: SourceRef; actor: SourceRef;
+    purpose: string; assurance?: SourceRef; correlationId: Identifier; deadline: Instant;
+    kind: 'person'|'representative'|'guest'|'workload'|'public-intake'; proof?: SourceRef }
+  export type ExternalResult<T> = { status:'verified'; value:T; source:SourceRef;
+    observedAt:Instant; validUntil:Instant; revision:string } |
+    { status:'refused'|'unknown'|'unavailable'; code:string }
+  export type NoticeBinding = { activityRef: SourceRef; purposeId: Identifier;
+    publicationRef: SourceRef; language: string; contentRevision: string; effectiveFrom: Instant }
+  export interface PrivacyPublicationPort {
+    current(c:Authority, binding:NoticeBinding):Promise<ExternalResult<{publication:SourceRef; language:string; contentRevision:string; effectiveFrom:Instant}>>
+  }
+}
+```
+
+The composed provider exposes the matching PrivacyBinding interface via its server-only `privacy` facet (or typed binding adapter for direct-source composition). Only authorised registered owner operations are admitted. Provider-specific data and receipts remain provider-owned; mapping must preserve all negative and uncertain outcomes. Independent substitutes assert exact reference/scope/identity, refusal, stale/unknown evidence and idempotency where applicable; production activation requires accepted compatible implementation and evidence.
