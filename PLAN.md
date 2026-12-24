@@ -28,7 +28,7 @@ Each step is test-first and compatible with version 2.
 | 5. Contributions | §16 | Workflow and Media contracts |
 | 6. Workbooks, whiteboards, import and export | §14, §17 | Export, for generated file formats only |
 | 7. Collaborative authoring | §13 | Nothing |
-| 8. Provider facets, reports, delivery evidence | §18, §30 | Search, Localisation, Integrations, Reporting |
+| 8. Provider facets, reports, delivery evidence | §18, §30 | Search, Localisation, Integrations, Reporting, Comments Engine |
 
 ## Later
 
