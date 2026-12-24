@@ -1,6 +1,5 @@
 import { richTextFields, type RichTextFieldPath } from '@nuxt-layers/rich-text'
 import { z } from 'zod'
-import { PUBLISHER_STRUCTURED_KEYWORD, structuredLimits } from './structured'
 import { safeTextSchema, sitePathSchema } from './values'
 
 /**
@@ -109,8 +108,8 @@ export function definePublisherDocumentType<const Declaration extends PublisherT
  * Builds the registry, refusing at start-up anything a page would
  * otherwise find out about later: an invalid declaration against the
  * meta-schema, a type registered twice, a `fields` schema that is not a
- * strict object, holds an unbounded string or array, an untyped value
- * or too many formatted fields, a filterable, subject or consent field the schema
+ * strict object, holds an unbounded string or array or too many
+ * formatted fields, a filterable, subject or consent field the schema
  * does not have (or of the wrong shape).
  */
 export function buildPublisherRegistry(declarations: readonly PublisherTypeDeclarationInput[]): PublisherRegistry {
@@ -123,14 +122,7 @@ export function buildPublisherRegistry(declarations: readonly PublisherTypeDecla
     if (registry.has(declaration.type)) throw new TypeError(`Document type '${declaration.type}' is registered twice.`)
     let jsonSchema: JsonNode
     try {
-      jsonSchema = z.toJSONSchema(declaration.fields, {
-        io: 'input',
-        unrepresentable: 'any',
-        override: ({ zodSchema, jsonSchema: node }) => {
-          const limits = structuredLimits(zodSchema)
-          if (limits) node[PUBLISHER_STRUCTURED_KEYWORD] = { ...limits }
-        },
-      }) as JsonNode
+      jsonSchema = z.toJSONSchema(declaration.fields, { io: 'input', unrepresentable: 'any' }) as JsonNode
     }
     catch {
       throw new TypeError(`Document type '${declaration.type}' has fields that cannot be described.`)
@@ -191,9 +183,6 @@ function topField(root: JsonNode, field: string): JsonNode | undefined {
   return alternatives(root, node).find(option => !isType(option, 'null'))
 }
 
-/** A JSON Schema with none of these accepts anything: `z.unknown()`, `z.any()`, `z.custom()`. */
-const SHAPE_KEYWORDS = ['type', 'enum', 'const', 'anyOf', 'oneOf', 'allOf', 'not']
-
 /** A pattern with no unbounded quantifier matches only bounded strings. */
 function finitePattern(pattern: unknown): boolean {
   return typeof pattern === 'string' && !/(?<!\\)[*+]|\{\d+,\}/.test(pattern)
@@ -206,9 +195,6 @@ function unbounded(root: JsonNode, node: JsonNode | undefined, seen: Set<JsonNod
   const resolved = deref(root, node)
   if (!resolved) return 'an unresolvable reference'
   if (resolved !== node) return unbounded(root, resolved, seen)
-  // Bounded by its own limits, checked on every value (structured.ts).
-  if (node[PUBLISHER_STRUCTURED_KEYWORD]) return null
-  if (!SHAPE_KEYWORDS.some(key => key in node)) return 'an untyped value'
   for (const key of ['anyOf', 'oneOf', 'allOf'] as const) {
     for (const option of (node[key] as JsonNode[] | undefined) ?? []) {
       const problem = unbounded(root, option, seen)

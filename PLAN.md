@@ -12,7 +12,6 @@
   4. Delete, refused under a policy hold, and reading a document's addresses.
   5. One call composes Publisher (`composePublisher`), with fakes for tests and `examples/minimal-host` proving the 50-line budget (ADR-0012).
   6. `CONTRACT.md` stands alone, naming the layer that fills each service.
-- **Content admission:** the type's schema on every accepting and publishing path, and bounded structured values.
 
 ## Later, when the layer it needs exists
 

@@ -71,9 +71,6 @@ export {
   typeKeySchema,
 } from './types'
 
-export type { PublisherStructuredLimits } from './structured'
-export { PUBLISHER_STRUCTURED_CEILINGS, PUBLISHER_STRUCTURED_KEYWORD, publisherStructuredSchema } from './structured'
-
 export type {
   PublisherAddresses,
   PublisherBacklink,

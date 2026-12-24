@@ -212,21 +212,11 @@ export function namedBy(declaration: PublisherTypeDeclaration, content: Publishe
   return { documentIds: [...documentIds], assetIds: [...assetIds], problems: [...problems] }
 }
 
-/** Runs the type's schema; one that throws or is asynchronous is the host's fault, not the content's. */
-function checkFields(declaration: PublisherTypeDeclaration, fields: unknown) {
-  try {
-    return declaration.fields.safeParse(fields)
-  }
-  catch {
-    throw new PublisherFailure('unavailable', 'schema-failed')
-  }
-}
-
 /** Parses one version's content against the envelope and the type, as every save and import does (§6.5). */
 export function parseContent(declaration: PublisherTypeDeclaration, input: unknown): PublisherContent {
   const envelope = publisherContentSchema.safeParse(input)
   if (!envelope.success) throw new PublisherFailure('validation-failed', issueCode(envelope.error.issues))
-  const fields = checkFields(declaration, envelope.data.fields)
+  const fields = declaration.fields.safeParse(envelope.data.fields)
   if (!fields.success) throw new PublisherFailure('validation-failed', issueCode(fields.error.issues))
   const content: PublisherContent = { ...envelope.data, fields: fields.data as Record<string, unknown> }
   if (declaration.address.kind === 'none') {
