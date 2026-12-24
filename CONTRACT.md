@@ -162,6 +162,8 @@ interface PublisherTypeDeclarationInput {
   personalData?: { subjectField: string; consentField: string; retentionDays: number } | null // 30–2190
   // [T] every member below is optional; a declaration without them behaves as before
   definitionVersion?: number                        // default 1
+  messageKey?: string                               // display name reference
+  attachments?: Record<string, readonly ('image' | 'document' | 'audio' | 'video')[]> // field → classes
   audience?: 'public' | 'restricted'                // default 'public'
   constraints?: readonly PublisherConstraint[]
   contribution?: { field: string }                  // one list field
@@ -172,7 +174,7 @@ interface PublisherTypeDeclarationInput {
 }
 type SitePath = string   // /^\/(?!\/)[A-Za-z0-9\-._~/%]*$/, no '..', ≤512; a base has no trailing '/'
 type PublisherOrder = 'published-desc' | 'published-asc' | 'title-asc' | 'updated-desc'
-type PublisherGate = 'privacy' | 'legal-compliance' | 'content-security' | 'moderation'
+type PublisherGate = 'privacy' | 'legal-compliance' | 'content-security' | 'moderation' | 'entitlement'
 type PublisherConstraint =
   | { kind: 'same-owner-scope'; fields: readonly string[] }
   | { kind: 'unique-items'; list: string; by: string }
@@ -232,6 +234,8 @@ interface PublisherDocument extends PublisherContent {
   restricted?: boolean             // a current restriction withholds exposure
   digest?: Digest
   provenance?: PublisherProvenance
+  createdBy?: PublisherId
+  sourceVersion?: number           // revision a translated variant came from
 }
 interface PublisherProvenance {    // [T]
   origin: 'authored' | 'imported' | 'generated' | 'translated'
@@ -241,7 +245,8 @@ interface PublisherProvenance {    // [T]
 interface PublisherVersion {
   documentId: PublisherId; version: number; savedAt: Instant; savedBy: PublisherId | null
   restoredFrom: number | null; digest: Digest
-  locale?: Locale                  // [T]
+  locale?: Locale; revisionId?: PublisherId; definitionVersion?: number; formatVersion?: 1 // [T]
+  redacted?: boolean               // [T] content removed by erasure; the digest no longer verifies
 }
 ```
 
@@ -331,6 +336,7 @@ interface PublisherApproval {
 
 - Publication needs, at the moment of effect: authority, a valid current revision, the approval (§9), recorded consent for personal-data types (`consent-missing`), a free address (`address-taken`), and **[T]** every declared constraint, every declared gate `permitted`, no applicable restriction, eligible asset references and any required audit custody. Unknown or stale mandatory evidence refuses (`policy-denied`, `safety-refused`, `provider-unavailable`, `audit-unavailable`).
 - `publishAt` in the future gives `scheduled`; `unpublishAt` must follow both now and `publishAt`; a type without `scheduling` answers `scheduling-disabled`. A schedule is intent, not visibility.
+- At most one pending publication and one pending expiry exist per document variant.
 - Maintenance publishes and archives no earlier than due, claims each intent once, orders by due time then id, never backdates, and resumes missed work. It rechecks the approval digest, and **[T]** the requester's standing and every condition above; a failing item stays scheduled as `held`. **[T]** Read eligibility enforces `unpublishAt` even before maintenance runs; unverified time withholds time-limited content.
 - **[T]** Transient failures retry after 1, 2, 4, 8 and 15 minutes, then wait for manual reconciliation. A known refusal is never retried; an uncertain commit is looked up before any retry.
 - A restriction or withdrawal takes precedence over approval and schedule and is never delayed by an optional provider. A preservation hold prevents deletion and never forces visibility.
@@ -367,7 +373,7 @@ interface PublisherAddresses { current: SitePath | null; former: SitePath[] }
 
 - Only published, currently eligible revisions are public. A preview of the newest revision needs `view-draft`. Missing, draft, withdrawn, erased, other-site, unauthorised and restricted-to-others are **the same answer**: `null`, `{ kind: 'none' }`, `not-found`.
 - A personal-data type's subject and consent fields, and **[T]** administrative fields, never reach a reader.
-- **Listings:** equality filters on `filterable` fields (an array matches when it contains the value), up to 100, default 20, offset ≤10,000. **[T]** Also `ownerGroupId`, title `search` (≤160), and an opaque `cursor` bound to scope, query and sort with an id tie-break; each page is authorised again and counts never reveal hidden records.
+- **Listings:** equality filters on `filterable` fields (an array matches when it contains the value), up to 100, default 20 (new paged operations default 25), offset ≤10,000. **[T]** Also `ownerGroupId`, title `search` (≤160), and an opaque `cursor` bound to scope, query and sort with an id tie-break; each page is authorised again and counts never reveal hidden records.
 - **Feeds:** RSS 2.0 or Atom 1.0 of a listable public type's newest published documents (≤100), text escaped, addresses absolute from an `https:` or `http:` origin with no path or credentials; an unaddressed entry is `urn:uuid:<id>` without a link.
 - **Sitemap:** `{ path, lastModified, type }` for each published public document with an address; **[T]** paged, 1,000 entries per page.
 - **[T] Restricted types:** no path, feed, sitemap entry, public preview or public discovery. Published reads need a caller with current `publisher.<type>.read` for the exact tenant and owner group; membership or hierarchy alone confers nothing. Responses are `no-store`.
@@ -425,6 +431,8 @@ Guarantees:
 - Join reauthorises and returns the current checkpoint or base. Read participants receive updates and cannot change anything. Permission is rechecked on every command and before every stream event; revocation ends delivery and presence.
 - Updates apply atomically in server order; `watermark` increases by one per accepted update. A stale watermark rebases disjoint changes by stable identity. Concurrent insertions at one surviving anchor order by server sequence; identical changes deduplicate; overlapping replacement, editing a deleted target or incompatible structure rejects the whole update (`update-conflict`) with current authorised values. A rejected update advances nothing. Undo is an inverse update under the same checks. An update is validated structurally on arrival; full schema and constraints at checkpoint and commit.
 - Checkpoints run automatically after 2 s idle and within 15 s of activity, one at a time, and persist snapshot, watermark, digest and receipt atomically before acknowledging. They change no revision, approval, address or event.
+- Review and publication use committed revisions only: while a session holds accepted uncommitted edits, `submit` and `publish` are refused (`session-stale`).
+- When the last participant leaves, the latest valid snapshot is checkpointed while authority and retention allow; otherwise the last durable watermark and the loss are reported. A change of trusted context closes streams and voids private cursors and previews.
 - Commit needs the latest checkpoint at the current watermark and an unchanged base. It creates the next revision (or returns the current one if unchanged), invalidates approval of the old digest and writes `publisher.collaboration-committed` and `publisher.document-saved`.
 - A save, restore, erasure or lifecycle change to the base moves the session to `rebase-required` or `closed`; a stale checkpoint never overwrites. `resolveSessionConflict` takes a resolved candidate with the expected current version and starts a new epoch.
 - Lost unchecked edits are reported as lost, never claimed as saved. Retain the last checkpoint 7 days after last activity; receipts at least 7 days. Erasure or revocation destroys recoverable content subject to holds.
@@ -527,7 +535,7 @@ transitionPublisherDocument(i: Acting & { documentId; request: PublisherActionRe
 deletePublisherDocument(i: Acting & { documentId; expectedVersion: number }): Promise<{ versions: number }>
 getPublisherDocument(i: { siteId; subject; documentId; version?: number; locale?: Locale /* [T] */ }): Promise<PublisherDocument>
 listPublisherDocuments(i: { siteId; subject; type; search?: string; status?: PublisherStatus; limit?: number; offset?: number
-  locale?; ownerGroupId?; from?: Instant; to?: Instant; cursor? /* [T] */ }): Promise<PublisherListing>
+  locale?; ownerGroupId?; from?: Instant; to?: Instant; issue?: boolean; cursor? /* [T] */ }): Promise<PublisherListing>
 listPublisherHistory(i: { siteId; subject; documentId; locale? /* [T] */ }): Promise<PublisherVersion[]>
 listPublisherBacklinks(i: { siteId; subject; documentId }): Promise<PublisherBacklink[]>
 resolvePublisherPath(i: { siteId; path: string; viewer?: PublisherSubject | null; preview?: boolean; locale?: Locale /* [T] */ }): Promise<PublisherResolution>
@@ -549,6 +557,7 @@ Target **[T]** (`Command = Acting & { requestId: RequestId }`; `Page<T> = { item
 | Function | Input beyond `Acting` or `Command` → result |
 |---|---|
 | `listPublisherDocumentTypes`, `getPublisherDocumentType` | `type?` → `PublisherTypeView[]` or `PublisherTypeView` |
+| `getPublisherPreview` | `documentId, version?, locale?` → `PublisherRendered` (`preview: true`; needs `view-draft`) |
 | `listPublisherHistoryPage` | `documentId, cursor?, limit?` → `Page<PublisherVersion>` |
 | `getPublisherImpact` | `documentId, locale?` → `{ impactRevision; count; backlinks: PublisherBacklink[] }` |
 | `evaluatePublicationEligibility` | `documentId, locale?, version, digest, action, at?` → `{ outcome: 'permitted' \| 'held' \| 'refused' \| 'pending' \| 'unknown'; reasons: string[]; evidence: { owner; ref; observedAt; validUntil }[] }` (no change) |
@@ -571,7 +580,7 @@ Target **[T]** (`Command = Acting & { requestId: RequestId }`; `Page<T> = { item
 | `exportStructuredDocument` | `documentId, version, format, sheetId?, options?, approvedLosses?` → `{ bytes; mediaType; digest?; sourceVersion; losses: string[] }` |
 | `listPublisherWork`, `controlPublisherWork` | `status?, due?, cursor?` → `Page<PublisherWork>`; `workId, action: 'retry' \| 'cancel' \| 'reconcile', expectedState` → `PublisherWork` |
 | `recordDeliveryEvidence` | Integrations only: `documentId, version, destination, attemptRef, status` → `PublisherReceipt` |
-| `queryPublisherReport`, `exportPublisherReport` | `from, to, groupBy, filters?, cursor?`, `format: 'csv' \| 'json'` → `PublisherReport` |
+| `queryPublisherReport`, `exportPublisherReport` | `measure, from, to, groupBy, filters?, cursor?`, `format: 'csv' \| 'json'` (CSV spreadsheet-safe) → `PublisherReport` |
 
 ```ts
 interface PublisherReceipt { requestId: RequestId; operation: string
@@ -585,7 +594,9 @@ interface PublisherWork { id: PublisherId; kind: 'publish' | 'expire' | 'retenti
   dueAt?: Instant; attempts: number; nextAttemptAt?: Instant; reason?: string; updatedAt: Instant }
 interface PublisherReport { definitionVersion: 1; from: Instant; to: Instant; observedAt: Instant
   watermark: string; complete: boolean; exclusions: string[]
-  rows: { group: Record<string, string>; documents: number; variants: number; seconds?: number }[]
+  measure: 'documents' | 'decision-time' | 'publication-time' | 'schedules' | 'withdrawals'
+    | 'retention' | 'delivery' | 'collaboration-conflicts' | 'event-lag'
+  rows: { group: Record<string, string>; documents: number; variants: number; count?: number; seconds?: number }[]
   nextCursor?: string }
 ```
 
@@ -716,6 +727,8 @@ Every `data` about a document carries `siteId`, `documentId`, `type` (**[T]** an
 | **[T]** `delivery-evidence-recorded` | `version`, `status` |
 | **[T]** `contribution-received`, `contribution-resolved` | `receiptId`, `status` |
 
+**[T]** Events about a committed revision also carry its `digest`. Publisher takes changes to approval, asset eligibility, moderation, privacy or legal standing, translations, site binding and delivery only as hints: it confirms them through the owning port before acting, deduplicates them and tolerates delay and reordering.
+
 Consumers deduplicate by `eventId`, order by `sequence` per document and locale (no global order), detect gaps and re-read the source. A failed relay keeps the event; the cursor advances only when `publish` resolves.
 
 ## 23. Ports: contracts Publisher consumes
@@ -737,7 +750,7 @@ A port rejects on failure; Publisher then answers `unavailable` for the affected
 | `publish` | Message Queue or host | Never | Events wait in the outbox |
 | `resolveScope` **[T]** | IAM and Site Hosting through the host | Restricted types, contributions, owner groups, reports | Composition fails for those |
 | `media` **[T]** | Media | Asset references in types with constraints, contributions, boards | Unresolved required asset blocks publication; revoked asset withheld |
-| `gates` **[T]** | Privacy, Legal Compliance, Content Security, Moderation | A type declares the gate | Affected exposure or deletion refused |
+| `gates` **[T]** | Privacy, Legal Compliance, Content Security, Moderation, commercial entitlement | A type declares the gate | Affected exposure or deletion refused |
 | `contributions` **[T]** | Workflow | A type declares `contribution` | Contribution refused |
 | `audit` **[T]** | Audit | Risk-selected operations | Those operations refused |
 | `configuration` **[T]** | Configuration | Governed overrides | Declared defaults; required values unresolved refuse |
@@ -805,6 +818,8 @@ Error Normalisation (catalogue format) and `rich-text` are stateless library dep
 | `maintenance.intervalSeconds`, `.receiptRetentionDays` **[T]** | 60, 7 | 10–60; 7–30 | Installation |
 | `retention.personalDataDays` **[T]** | none | 30–2,190 | Qualified per type and scope |
 
+**[T]** A change that affects eligibility or disclosure invalidates projections and re-evaluates pending work before it takes effect.
+
 Composition options fix `schema` and `settings`; a type's `retentionDays` fixes its retention unless a stricter lawful requirement applies. Precedence: a stricter installation limit or mandatory policy, then site, tenant, installation, host `settings`, default. Invalid or required-but-unresolved values refuse. The only environment variable read is `NUXT_PUBLISHER_API_ENABLED`. There are no Publisher secrets.
 
 ## 25. Consistency, concurrency and recovery
@@ -814,6 +829,7 @@ Composition options fix `schema` and `settings`; a type's `retentionDays` fixes 
 - **[T]** One `requestId` per scope, actor and operation: the same intent returns the same receipt, another is `request-mismatch`; kept at least 7 days, after which a lookup is unknown, never assumed rolled back. Without `requestId`, after a lost answer re-read before repeating.
 - Command deadline 30 s **[T]**. Cancellation before commit refuses; after it the work stands and is found by receipt. No claim of atomicity across other owners: their effects are pending, failed or unknown until reconciled.
 - Recovery: restore in isolation, verify scope, digests, revision, address, link and outbox integrity, reapply erasures and restrictions, then resume disclosure. No acknowledged commit is lost on an ordinary restart. Unverified scopes are refused.
+- **[T]** Recovery of 10,000 documents and 100,000 revisions reconciles within 30 minutes of a usable database. Quotas isolate tenant, site and session and keep capacity for withdrawal and safety actions. With no message delivery, new non-safety work is throttled before the outbox exhausts capacity; no event is discarded.
 - Shutdown **[T]**: stop accepting, release claims, flush eligible checkpoints within the deadline or report the last durable watermark, keep the outbox.
 
 ## 26. Scheduled work
@@ -822,6 +838,7 @@ Composition options fix `schema` and `settings`; a type's `retentionDays` fixes 
 
 ## 27. Security, privacy and storage
 
+- **[T]** Draft, preview and protected responses are `no-store`, `no-referrer`, frame-protected and `noindex`.
 - Server-side enforcement only; a permission-aware screen is not protection. Tenant and site isolation covers every read, write, stream, event, report, cache, error and log.
 - Strict bounded input; no arbitrary HTML, executable content, macros or remote fetching of supplied URLs; parameterised SQL; CSRF and origin checks; quotas per tenant, site and session. Baseline ASVS 5 Level 2, with Level 3 where risk selects it.
 - Scoped migration and runtime database roles; host-managed encryption, backups and credentials.
@@ -846,7 +863,9 @@ No pages, routes, components, slots, styles or display wording. A screen the hos
 - draw rich text from the safe tree with the answer's `links`, never as HTML; give tables and boards an accessible alternative; set title, description, canonical URL and `noindex` from `head`;
 - never frame, cache or send as a Referer any administration or preview screen; meet WCAG 2.2 AA (and ATAG 2.0 for authoring), in light and dark mode and right-to-left.
 
-**[T]** Publisher contributes en-GB help topics `publisher.documents`, `.edit`, `.collaboration`, `.structured`, `.review`, `.publish`, `.locales`, `.rights`, `.import-export`, `.issues`, `.settings`, `.integration`, and message keys `publisher.error.<reason>`, `publisher.state.<state>`, `publisher.work.<state>`, `publisher.action.<action>`, `publisher.eligibility.<outcome>`, `publisher.setting.<key>`, `publisher.formula.<error>`. Parameters are typed safe values only.
+Suggested views, which the host or Content Editor owns: a dashboard, a document library, an editor with history, locale and link panels, an issues list, and public paths and previews. Each shows loading, empty, unavailable, invalid, conflict, pending, uncertain and restricted states.
+
+**[T]** Publisher contributes en-GB help topics `publisher.documents`, `.edit`, `.collaboration`, `.structured`, `.review`, `.publish`, `.locales`, `.rights`, `.import-export`, `.issues`, `.settings`, `.integration`, and message keys `publisher.error.<reason>`, `publisher.state.<state>`, `publisher.work.<state>`, `publisher.action.<action>`, `publisher.eligibility.<outcome>`, `publisher.setting.<key>`, `publisher.formula.<error>`. Parameters are typed safe values only. Messages resolve a host override, the selected locale, its approved fallback, then en-GB.
 
 ## 30. Contracts Publisher provides to other artefacts
 
