@@ -190,3 +190,269 @@ interface PublisherCommentTargetBinding {
 ```
 
 Bind a registered Publisher owner/type/site/locale source key to the immutable document/publication identity, not a path, browser-supplied tenant or draft. Verify caller assertion and current owning scope, real group or installation ownership, and source permissions for the requested purpose/action. Never return private draft or preview, unpublished, superseded, held, restricted or concealed resource existence to an ineligible caller. Public means genuinely currently public; protected requires current entitlement. Qualified `exists:true` and eligible only for actual source-visible publication; source discussionAllowed only when explicit owner opt-in remains effective. Unknown/absent/denied is not a public pointer. Only qualified allowed service sees withdrawn state for revocation, never ordinary viewer. visibilityRevision changes whenever source visibility, audience, publication, owner or opt-in changes; resourceRevision is the actual immutable published content revision. No stale authority; check before each read, admission and release, and emit scoped source invalidation on withdrawal/hold/opt-out/change. Author withdrawal exception is owned by Comments Engine, not an access grant to Publisher. Comments Engine separately decides discussion eligibility and permissions, including author-specific and moderator actions; Publisher never changes a discussion or decides comment visibility. No reverse dependency.
+
+
+## Editorial collaboration and structured-content facet — target compatibility 2 (additive)
+
+This is a scoped target publication of the approved [Publisher design](https://github.com/nuxt-layers/architecture/blob/master/docs/capabilities/publisher/capability-record.md), particularly §§2.3–2.4 and 3.1–3.3. It is sufficient for Content Editor's owner-bound client and isolated substitutes. It is not an implemented or released API or a replacement for any preceding interface. Existing `usePublisher()` and server functions retain their signatures, wire formats, permissions and error meanings. The new named `editorial` member of `usePublisher()` supplies the target client below; independent server equivalents are named in the table. Consumers never write Publisher state directly. No dependency on Content Editor. Install both at accepted compatible revisions; disable managed authoring if the target facet is absent or incompatible.
+
+### Common exported editorial types
+
+All names in these new blocks are type exports within the additive namespace `PublisherEditorial` of the root package; blocks declare members of that same namespace. Existing symbols retain their previously published semantics. `usePublisher().editorial` is typed as `PublisherEditorial.EditorialClient`. Canonical owner IDs are lowercase UUIDv7, request IDs 1–128 printable ASCII, versions/epochs/watermarks nonnegative safe integers (revision starts at 1); opaque correlation UUID, UTC timestamps, BCP 47 locale. Inputs are closed bounded inert data; record values labelled unknown are validated against registered schema before use; never accept class instances, accessors, cycles or arbitrary executable values.
+
+```ts
+type PublisherId = string
+type RequestId = string
+type CorrelationId = string
+type Instant = string
+type Locale = string
+type SiteId = string
+type TypeKey = string
+type Digest = string
+type SitePath = string
+interface PublisherScope { installationId: string; tenantId: string; ownerGroupId: string; siteId: SiteId }
+interface PublisherSubject { identityId: PublisherId; readonly [key: string]: unknown }
+type PublisherStatus = 'draft'|'in-review'|'scheduled'|'published'|'archived'
+interface PublisherContent {
+  locale: Locale; title: string; summary: string | null; fields: Record<string, unknown>
+  slug: string | null; addressDate: string | null; authors: PublisherId[]
+}
+type PublisherContentInput = Pick<PublisherContent, 'locale'|'title'|'fields'> & Partial<PublisherContent>
+interface PublisherProvenance { origin: 'authored'|'imported'|'generated'|'translated'; sourceOwner?: string;
+  sourceRef?: string; sourceRevision?: string; sourceDigest?: Digest; rights?: string; licence?: string }
+interface PublisherDocument extends PublisherContent {
+  id: PublisherId; siteId: SiteId; scope: PublisherScope; type: TypeKey; path: SitePath | null; status: PublisherStatus
+  version: number; latestVersion: number; publishedVersion: number | null; reviewVersion: number | null
+  publishAt: Instant | null; unpublishAt: Instant | null; createdAt: Instant; updatedAt: Instant;
+  publishedAt: Instant | null; digest: Digest; provenance?: PublisherProvenance; definitionVersion: number
+  may: Partial<Record<PublisherPermissionAction, boolean>>;
+  allowedActions: readonly ('save'|'submit'|'withdraw'|'publish'|'unpublish'|'archive'|'reopen'|'restore'|'remove')[]
+}
+type PublisherPermissionAction = 'view-draft'|'edit'|'publish'|'delete'
+interface PublisherTypeView {
+  type: TypeKey; label: { one: string; many: string }; address: { kind: 'none' } | { kind: 'path'; base: string; pattern: 'slug'|'date-slug' }
+  listing: { listable: boolean; order: string; filterable: string[] };
+  lifecycle: { approval: boolean; scheduling: boolean }; personalData: boolean;
+  richTextFields: { path: string; profile: 'inline'|'block'|'document'; max: number }[];
+  schema: object; may: Partial<Record<PublisherPermissionAction, boolean>>;
+  definitionVersion: number; content: 'fields'|'workbook'|'whiteboard';
+  widgets?: readonly { path: string; widgetId: string; version: string }[];
+  defaults?: Record<string, unknown>; allowedActions: readonly ('create'|'save'|'submit'|'withdraw'|'publish'|'unpublish'|'archive'|'reopen'|'restore'|'remove')[]
+}
+interface PublisherVersion { documentId: PublisherId; version: number; savedAt: Instant; savedBy: PublisherId | null;
+  restoredFrom: number | null; digest: Digest; locale: Locale; definitionVersion: number; redacted?: boolean }
+interface PublisherBacklink { documentId: PublisherId; type: TypeKey; status: PublisherStatus; title: string | null }
+interface PublisherRendered { document: PublisherDocument;
+  links: { documents: Record<PublisherId, SitePath | null>; assets: Record<string, { url: string; width?: number; height?: number } | null> }
+  richText: { path: string; profile: 'inline'|'block'|'document'; nodes: import('@nuxt-layers/rich-text').RichTextNode[] }[]
+  head: { title: string; description: string | null; canonicalPath: SitePath | null; locale: Locale;
+    publishedAt: Instant | null; modifiedAt: Instant }; preview: true
+  structured?: Workbook & { results: CellResult[] } | Whiteboard }
+interface LocalTime { local: string; zone: string; offset?: string }
+type PublisherActionRequestInput = { expectedVersion: number; locale?: Locale; requestId: RequestId; impactRevision?: string } &
+ ( { action: 'save'; content: PublisherContentInput } | { action: 'submit'|'withdraw'|'reopen' }
+ | { action: 'publish'; publishAt?: Instant | null; unpublishAt?: Instant | null; publishLocal?: LocalTime; unpublishLocal?: LocalTime }
+ | { action: 'unpublish'|'archive'; acknowledgedLinks: number } | { action: 'restore'; version: number } )
+interface EditorialPage<T> { items: T[]; nextCursor?: string; total?: number; observedAt: Instant }
+interface EditorialListQuery { type?: TypeKey; locale?: Locale; status?: PublisherStatus; search?: string;
+  filters?: Record<string,string>; order?: string; limit?: number; cursor?: string; ownerGroupId?: string }
+interface PublisherReceipt { requestId: RequestId; operation: string; scope: PublisherScope;
+  outcome: 'committed'|'rejected'|'failed'|'cancelled'|'pending'|'uncertain';
+  documentId?: PublisherId; locale?: Locale; version?: number; digest?: Digest;
+  watermark?: number; checkpointId?: PublisherId; workId?: PublisherId; reason?: string;
+  recordedAt: Instant; correlationId: CorrelationId }
+interface ImportReport { digest: Digest; problems: { item: string; code: string }[]; collisions: string[]; losses: string[] }
+type StructuredFormat = 'json'|'csv'|'tsv'|'xlsx'|'ods'|'pdf'|'svg'|'png'|'jpeg'
+interface ImportMapping { delimiter?: ','|'\t'; header?: boolean; columns?: readonly { index: number;
+  kind: 'text'|'number'|'boolean'|'date'|'datetime'|'formula' }[] }
+interface ImportInput { type: TypeKey; format: 'json'|'csv'|'tsv'; formatVersion: 1; bytes: Uint8Array; mapping?: ImportMapping }
+interface StructuredExportInput { documentId: PublisherId; version: number; locale?: Locale; format: StructuredFormat;
+  sheetId?: string; options?: { formulaMode?: 'values'|'formulas'; dateMode?: 'iso-text'|'native';
+    raster?: { dpi?: number; jpegQuality?: number; background?: string } };
+  approvedLosses: readonly string[] }
+interface StructuredExportResult { bytes: Uint8Array; mediaType: string; digest?: Digest; sourceVersion: number; losses: string[] }
+interface Eligibility { outcome: 'permitted'|'held'|'refused'|'pending'|'unknown'; reasons: string[];
+  evidence: { owner: string; ref: string; observedAt: Instant; validUntil: Instant }[] }
+```
+
+Source content fields are complete values, not partial patches. The built-in opt-in definitions are selected using public `definePublisherWorkbookType(type: TypeKey, label: { one: string; many: string })` and `definePublisherWhiteboardType(type: TypeKey, label: { one: string; many: string })` returning the existing Publisher type declaration accepted by registration; they register strict fields `{ workbook: Workbook }` or `{ whiteboard: Whiteboard }` under the ordinary document envelope (no new document master). Type descriptors advertise content kind and owner-validated defaults. Owner's calculated results are separate from author input. Existing host-declared types retain their fields. Type descriptors expose only the registered eligible schema (JSON Schema data: bounds, constraints, requiredness and declared metadata); a formatted field uses Rich Text version 1. Defaults are owner-validated. No remote schema execution. Current access and lifecycle determine allowed actions independently; `may` is a hint, never a grant. Approval status and eligibility are revision-bound, not inferred from the lifecycle enum. Every version read must respect current visibility. History is paged with scoped cursor. List filters and sort must be owner-declared; default page size 25, maximum 100, no incomplete counts. Scope is server-derived, never supplied in a browser body; enforce installation, tenant, site and owner group independently.
+
+### Collaborative authoring
+
+One working session per scope, document, locale and base revision. Publisher owns it. A checkpoint is a recoverable draft, not a revision; only `commitSession` creates one. No editor-specific merge format is authoritative.
+
+```ts
+type SessionState = 'active' | 'disconnected' | 'rebase-required' | 'closed'
+interface Session { id: PublisherId; documentId: PublisherId; locale: Locale; formatVersion: 1
+  baseVersion: number; epoch: number; state: SessionState; watermark: number
+  checkpointId?: PublisherId; lastActivityAt: Instant; scope: PublisherScope }
+interface Participant { id: PublisherId; identityId: PublisherId; lastHeartbeat: Instant; mode: 'read' | 'edit'; expiresAt: Instant
+  cursor?: EditPath }
+type EditPath = readonly (string | { id: string })[]   // field names and stable entry ids
+type EditOperation =
+  | { op: 'replace'; path: EditPath; expected: unknown; value: unknown }
+  | { op: 'insert'; path: EditPath; beforeId: string | null; value: { id: string } & Record<string, unknown> }
+  | { op: 'remove'; path: EditPath; id: string }
+  | { op: 'move'; path: EditPath; id: string; beforeId: string | null }
+  | { op: 'text'; path: EditPath; offset: number; expected: string; value: string }  // code points
+  | { op: 'cell'; sheetId: string; rowId: string; columnId: string; expected: Cell | null; value: Cell | null }
+  | { op: 'sort-rows'; sheetId: string; rowIds: string[] }
+  | { op: 'group'; groupId: string; childIds: string[] }
+  | { op: 'ungroup'; groupId: string }
+interface Update { requestId: RequestId; epoch: number; baseWatermark: number; operations: EditOperation[] }
+interface Checkpoint { id: PublisherId; sessionId: PublisherId; epoch: number; baseVersion: number
+  watermark: number; digest: Digest; createdAt: Instant; identityId: PublisherId }
+type SessionSnapshot = { session: Session; participant: Participant; content: PublisherContent; recovery?: { durableWatermark: number; lostAfterWatermark: boolean }; calculations?: CellResult[] }
+type StreamEvent =
+  | { kind: 'snapshot'; epoch: number; watermark: number; content: PublisherContent; calculations?: CellResult[] }
+  | { kind: 'accepted-update'; epoch: number; watermark: number; operations: EditOperation[]; identityId: PublisherId; requestId: RequestId; calculations?: CellResult[] }
+  | { kind: 'presence'; epoch: number; participants: Participant[] }
+  | { kind: 'checkpoint-confirmed'; epoch: number; checkpoint: Checkpoint }
+  | { kind: 'committed'; epoch: number; version: number; digest: Digest }
+  | { kind: 'rebase-required'; epoch: number; currentVersion: number }
+  | { kind: 'access-lost' | 'closed'; epoch: number }
+```
+
+Guarantees:
+
+- Join reauthorises and returns the current checkpoint or base. Read participants receive updates and cannot change anything. Permission is rechecked on every command and before every stream event; revocation ends delivery and presence.
+- Updates apply atomically in server order; `watermark` increases by one per accepted update. A stale watermark rebases disjoint changes by stable identity. Concurrent insertions at one surviving anchor order by server sequence; identical changes deduplicate; overlapping replacement, editing a deleted target or incompatible structure rejects the whole update (`update-conflict`) with current authorised values. A rejected update advances nothing. Undo is an inverse update under the same checks. An update is validated structurally on arrival; full schema and constraints at checkpoint and commit.
+- Checkpoints run automatically after 2 s idle and within 15 s of activity, one at a time, and persist snapshot, watermark, digest and receipt atomically before acknowledging. They change no revision, approval, address or event.
+- Review and publication use committed revisions only: while a session holds accepted uncommitted edits, `submit` and `publish` are refused (`session-stale`).
+- When the last participant leaves, the latest valid snapshot is checkpointed while authority and retention allow; otherwise the last durable watermark and the loss are reported. A change of trusted context closes streams and voids private cursors and previews.
+- Commit needs the latest checkpoint at the current watermark and an unchanged base. It creates the next revision (or returns the current one if unchanged), invalidates approval of the old digest and writes `publisher.collaboration-committed` and `publisher.document-saved`.
+- A save, restore, erasure or lifecycle change to the base moves the session to `rebase-required` or `closed`; a stale checkpoint never overwrites. `resolveSessionConflict` takes a resolved candidate with the expected current version and starts a new epoch.
+- Lost unchecked edits are reported as lost, never claimed as saved. Retain the last checkpoint 7 days after last activity; receipts at least 7 days. Erasure or revocation destroys recoverable content subject to holds.
+- Limits: 20 participants, 20 updates/s each (burst 40), 64 KiB per update, 2 MiB snapshot, 100 pending operations or 1 MiB per participant, 30 s heartbeat, 90 s presence expiry, replay of the last 100 operations or 1 MiB, 30 s command deadline. Excess is `limit-exceeded` or `limit-invalid`, never truncated.
+
+### Workbooks and whiteboards
+
+Types with `content: 'workbook'` or `'whiteboard'` hold the structure below as their content, under the ordinary envelope and lifecycle. Unknown fields or versions, bad references, containment cycles, non-finite numbers and excess are refused.
+
+```ts
+interface Workbook { formatVersion: 1; title: string /* 1–200 */; sheets: Sheet[] /* 1–20 */ }
+interface Sheet { id: string; name: string /* 1–80, unique ignoring case */
+  rows: Dimension[] /* 1–10,000 */; columns: Dimension[] /* 1–256 */
+  cells: Cell[]; frozenRows?: number; frozenColumns?: number }
+interface Dimension { id: string; size?: number }        // positive, finite
+type Cell = { rowId: string; columnId: string; style?: CellStyle } & (
+  | { kind: 'text'; value: string /* ≤10,000 */ } | { kind: 'number'; value: number }
+  | { kind: 'boolean'; value: boolean } | { kind: 'date' | 'datetime'; value: string }
+  | { kind: 'formula'; value: { version: 1; expression: Expr } })
+interface CellStyle { numberFormat?: 'general' | 'integer' | 'decimal' | 'percent' | 'date' | 'datetime'
+  decimalPlaces?: number /* 0–10 */; bold?: boolean; italic?: boolean
+  align?: 'start' | 'centre' | 'end'; foreground?: Colour; background?: Colour }
+type Colour = string                                     // /^#[0-9a-f]{6}$/
+interface CellRef { sheetId: string; rowId: string; columnId: string; rowAbsolute: boolean; columnAbsolute: boolean }
+type Expr =
+  | { op: 'number'; value: number } | { op: 'text'; value: string } | { op: 'boolean'; value: boolean }
+  | { op: 'ref'; ref: CellRef } | { op: 'range'; from: CellRef; to: CellRef }
+  | { op: 'unary'; operator: '+' | '-'; operand: Expr }
+  | { op: 'binary'; operator: '+' | '-' | '*' | '/' | '^' | '=' | '!=' | '<' | '<=' | '>' | '>=' | '&'; left: Expr; right: Expr }
+  | { op: 'call'; name: 'SUM' | 'AVERAGE' | 'MIN' | 'MAX' | 'COUNT' | 'IF' | 'AND' | 'OR' | 'NOT' | 'ABS' | 'ROUND'; args: Expr[] }
+type CellResult = { sheetId: string; rowId: string; columnId: string; calculationVersion: 1 } & (
+  { kind: 'blank' } | { kind: 'number'; value: number } | { kind: 'text' | 'date' | 'datetime'; value: string }
+  | { kind: 'boolean'; value: boolean } | { kind: 'error'; value: 'DIV0' | 'REF' | 'VALUE' | 'NUM' | 'CYCLE' | 'LIMIT' })
+```
+
+- Bounds: 100,000 populated cells; a formula at most 1,024 nodes, 32 levels and 10,000 referenced cells; 1,000,000 evaluation steps per snapshot (`LIMIT`). A new workbook has one sheet, row and column.
+- Precedence, highest first: grouping, call, reference; `^` (right associative); unary; `* /`; `+ -`; `&`; comparisons (not chained). A1 text is a display derived from current order; editors parse it into `Expr`.
+- IEEE 754 binary64, −0 as 0, ÷0 `DIV0`, non-finite `NUM`; `ROUND(x, 0–10)` ties away from zero. No implicit conversion; blank is 0 in arithmetic. Aggregates read ranges row then column, ignore blanks, text, booleans and dates, propagate errors; `COUNT` counts numbers; empty `SUM` is 0, others `DIV0`. `IF`, `AND`, `OR` short-circuit; comparisons need like types; mismatch `VALUE`. No time, randomness, links, macros, network or user functions.
+- Results are derived by the server and never accepted as input. Errors may be saved and are disclosed on publication, never replaced by a number.
+- Row and column ids survive reorder; sorting moves whole rows in one operation; copy translates relative parts and yields `REF` out of bounds; deleting a referenced dimension yields `REF`.
+
+```ts
+interface Whiteboard { formatVersion: 1; title: string /* 1–200 */; description: string /* ≤10,000 */
+  objects: BoardObject[] /* 0–5,000, back to front */ }
+interface Geometry { x: number; y: number; width: number; height: number; rotation: number }
+type Endpoint = { x: number; y: number } | { objectId: string; anchorX: number; anchorY: number }
+type BoardObject = { id: string; geometry: Geometry; label?: string; description?: string; style?: BoardStyle } & (
+  | { kind: 'text'; text: string } | { kind: 'rectangle' | 'ellipse' }
+  | { kind: 'line' | 'connector'; from: Endpoint; to: Endpoint }
+  | { kind: 'stroke'; points: { x: number; y: number }[] }
+  | { kind: 'media'; assetId: string; alt: string /* not blank */ }
+  | { kind: 'group'; childIds: string[] })
+interface BoardStyle { strokeWidth?: number /* 0–100 */; fill?: Colour; stroke?: Colour
+  opacity?: number /* 0–1 */; fontSize?: number /* 8–200 */; align?: 'start' | 'centre' | 'end' }
+```
+
+Coordinates |x|, |y| ≤1,000,000; sizes >0 and ≤1,000,000; rotation in [0, 360); anchors 0–1; 100,000 stroke points and 10,000 connector endpoints in total. Each object is in at most one group, without cycles; deleting one removes or rewires its connectors and group membership in the same operation.
+
+Exchange: lossless versioned UTF-8 JSON (content and accessible metadata only). Workbooks also CSV (RFC 4180) and TSV, one sheet, text by default with opt-in typed columns; export prefixes values starting `=`, `+`, `-`, `@` or a control character with `'` and reports every loss. With `fileGenerator`, a chosen revision also exports to XLSX or ODS (workbook) and PDF, SVG, PNG or JPEG (board) after explicit loss approval. No import of XLSX, ODS or graphics.
+
+
+
+### Owner-bound typed operations and exact transport
+
+```ts
+type EditorDocumentKey = { documentId: PublisherId; locale?: Locale }
+type EditorSessionKey = EditorDocumentKey & { sessionId: PublisherId }
+type JoinInput = EditorDocumentKey & { mode: 'read'|'edit'; formatVersion: 1; epoch?: number; afterWatermark?: number }
+type StreamInput = EditorSessionKey & { epoch: number; afterWatermark: number }
+type PresenceInput = EditorSessionKey & { epoch: number; requestId: RequestId; cursor?: EditPath }
+type CheckpointInput = EditorSessionKey & { epoch: number; expectedVersion: number; watermark: number; requestId: RequestId }
+type CommitInput = CheckpointInput & { checkpointId: PublisherId }
+type RebaseInput = CheckpointInput & { candidate: PublisherContentInput }
+type LeaveInput = EditorSessionKey & { epoch: number; requestId: RequestId }
+interface EditorialClient {
+  readonly contractVersion: 2
+  listDocumentTypes(input?: { type?: TypeKey }, signal?: AbortSignal): Promise<PublisherTypeView[]>
+  listDocuments(input: EditorialListQuery, signal?: AbortSignal): Promise<EditorialPage<PublisherDocument>>
+  getDocument(input: EditorDocumentKey & { version?: number }, signal?: AbortSignal): Promise<PublisherDocument>
+  listHistory(input: EditorDocumentKey & { cursor?: string; limit?: number }, signal?: AbortSignal): Promise<EditorialPage<PublisherVersion>>
+  getImpact(input: EditorDocumentKey, signal?: AbortSignal): Promise<{ impactRevision: string; count: number; backlinks: PublisherBacklink[] }>
+  getPreview(input: EditorDocumentKey & { version: number }, signal?: AbortSignal): Promise<PublisherRendered>
+  eligibility(input: EditorDocumentKey & { version: number; digest: Digest; action: 'publish'|'submit'; at?: Instant }, signal?: AbortSignal): Promise<Eligibility>
+  createDocument(input: { type: TypeKey; content: PublisherContentInput; requestId: RequestId; provenance?: PublisherProvenance; ownerGroupId?: string }, signal?: AbortSignal): Promise<PublisherReceipt>
+  transitionDocument(input: EditorDocumentKey & { request: PublisherActionRequestInput }, signal?: AbortSignal): Promise<PublisherReceipt>
+  deleteDocument(input: EditorDocumentKey & { expectedVersion: number; requestId: RequestId; acknowledgedLinks: number; impactRevision: string; purpose?: string }, signal?: AbortSignal): Promise<PublisherReceipt>
+  getCreationReceipt(input: { type: TypeKey; requestId: RequestId }, signal?: AbortSignal): Promise<PublisherReceipt | null>
+  getReceipt(input: EditorDocumentKey & { requestId: RequestId }, signal?: AbortSignal): Promise<PublisherReceipt | null>
+  joinSession(input: JoinInput, signal?: AbortSignal): Promise<SessionSnapshot>
+  subscribeSession(input: StreamInput, signal?: AbortSignal): AsyncIterable<StreamEvent>
+  applyUpdate(input: EditorSessionKey & Update, signal?: AbortSignal): Promise<PublisherReceipt>
+  updatePresence(input: PresenceInput, signal?: AbortSignal): Promise<Participant>
+  checkpoint(input: CheckpointInput, signal?: AbortSignal): Promise<Checkpoint>
+  commitSession(input: CommitInput, signal?: AbortSignal): Promise<PublisherReceipt>
+  resolveSessionConflict(input: RebaseInput, signal?: AbortSignal): Promise<SessionSnapshot>
+  leaveSession(input: LeaveInput, signal?: AbortSignal): Promise<PublisherReceipt>
+  inspectStructuredImport(input: ImportInput, signal?: AbortSignal): Promise<ImportReport>
+  commitStructuredImport(input: ImportInput & { digest: Digest; approvedLosses: readonly string[]; requestId: RequestId }, signal?: AbortSignal): Promise<PublisherReceipt>
+  exportStructuredDocument(input: StructuredExportInput, signal?: AbortSignal): Promise<StructuredExportResult>
+}
+type EditorialActing = { siteId: SiteId; subject: PublisherSubject; correlationId: CorrelationId }
+```
+
+Server-side named functions in the table take `EditorialActing & input` and optional AbortSignal, return the exact corresponding client result (stream is AsyncIterable). Server resolves/validates subject, site and scope, not request claims. The target client binds correlation to the current authenticated request, and sends correlation UUID in x-correlation-id. All source failures throw PublisherFailure with safe code/reason, except qualified receipts and stream closure. No typed authority bypass. Paths relative to /api/publisher. Path IDs omitted from body/query; JSON keys as typed (transition body is the request, not a nested request). GET inputs are query parameters, object filters encoded as strict JSON under filters; numeric query values decimal; locale omitted selects source variant. Existing routes/response shapes remain compatible: new editorial projections selected by explicit `X-Publisher-Contract: editorial-2`, not silently changing legacy callers. A server adapter uses same owner functions when HTTP disabled. No private implementation access.
+
+| Client | Server | HTTP | Permission suffix |
+|---|---|---|---|
+| listDocumentTypes | listPublisherDocumentTypes | GET /admin/types (type optional) | view-draft or edit |
+| listDocuments | listPublisherDocumentsPage | GET /admin/documents | view-draft |
+| getDocument | getPublisherDocumentEditorial | GET /admin/documents/{documentId} | view-draft |
+| listHistory | listPublisherHistoryPage | GET /admin/documents/{documentId}/history | view-draft |
+| getImpact | getPublisherImpact | GET /admin/documents/{documentId}/backlinks | view-draft |
+| getPreview | getPublisherPreview | GET /admin/documents/{documentId}/preview | view-draft |
+| eligibility | evaluatePublicationEligibility | POST /admin/documents/{documentId}/eligibility | publish or delegated review |
+| createDocument | createPublisherDocumentEditorial | POST /admin/documents | edit |
+| transitionDocument | transitionPublisherDocumentEditorial | POST /admin/documents/{documentId}/actions | per action |
+| deleteDocument | deletePublisherDocumentEditorial | DELETE /admin/documents/{documentId} | delete |
+| getCreationReceipt | getPublisherCreationReceipt | GET /admin/receipts/{requestId} | edit and originating receipt authority |
+| getReceipt | getPublisherReceipt | GET /admin/documents/{documentId}/receipts/{requestId} | view-draft and receipt authority |
+| joinSession | joinPublisherSession | POST /admin/documents/{documentId}/sessions | view-draft; edit for write |
+| subscribeSession | subscribePublisherSession | GET /admin/documents/{documentId}/sessions/{sessionId}/stream | live membership, view-draft |
+| applyUpdate | applyPublisherUpdate | POST /admin/documents/{documentId}/sessions/{sessionId}/updates | edit |
+| updatePresence | updatePublisherPresence | POST /admin/documents/{documentId}/sessions/{sessionId}/presence | view-draft, live membership |
+| checkpoint | checkpointPublisherSession | POST /admin/documents/{documentId}/sessions/{sessionId}/checkpoints | edit |
+| commitSession | commitPublisherSession | POST /admin/documents/{documentId}/sessions/{sessionId}/commits | edit |
+| resolveSessionConflict | resolveSessionConflict | POST /admin/documents/{documentId}/sessions/{sessionId}/rebase | edit |
+| leaveSession | leavePublisherSession | DELETE /admin/documents/{documentId}/sessions/{sessionId}/participants/self | live membership |
+| inspectStructuredImport | inspectStructuredImport | POST /admin/structured-documents/imports/inspect | edit |
+| commitStructuredImport | commitStructuredImport | POST /admin/structured-documents/imports/commit | edit |
+| exportStructuredDocument | exportStructuredDocument | GET /admin/documents/{documentId}/export | view-draft and disclosure |
+
+HTTP success 200, create 201, durable pending 202; errors unchanged (429 throttled additionally). SSE event name = StreamEvent.kind, JSON data = StreamEvent, id = watermark where applicable; heartbeats have no protected content, close on context loss; subscribe with afterWatermark and epoch; snapshot on replay gap. Mutation arguments strictly validated: requestId uniqueness scoped by principal/resource/operation; duplicate different payload conflicts request-mismatch. Import bytes wire are base64 encoded UTF-8 native JSON/CSV/TSV in bytes field; decode before bounded parsing, check size and inspection digest; no partial import. Export uses JSON response with bytes base64 and the typed result metadata, released only after exact revision and final owner authorisation; client decodes into Uint8Array. No endpoint exposes provider credentials. Session errors: session-expired, session-stale, version-stale, update-conflict, checkpoint-stale, request-mismatch (409; reconcile, no blind retry); unsupported-format, invalid-update, limit-invalid (400); limit-exceeded (429 temporary limit); unavailable (503); concealed absence 404. A transport failure after dispatch without a receipt remains uncertain. Confirmed reads cannot prove a missing receipt rolled back. If create or structured import timed out before an ID was known, use getCreationReceipt (type and requestId); the source rechecks the originating scope, principal and operation. No disclosure of a document ID to another user or scope. Null is concealed absence/unknown, not rollback. Every protected response no-store and preview noindex, no-referrer, no-frame. HTTP disablement remains plain 404; no route guessing.
+
+Native imports validate destination type, locale, reference eligibility, approved mapping, inspection digest and losses; remap internal stable references as needed and create one new draft without inherited authority/approvals. CSV/TSV source grammar and loss disclosure in specialist section. Generated-file exports use Export version 1 `discover-files` and `generate-file` for source-scoped workbook/visual/document projection: validate exact source-calculated values and formula mapping, approval of formula-values/other losses, verified bytes/digest and recheck authority before release. Native JSON and CSV/TSV remain independent when generated formats absent. No direct browser renderer bypass.
+
+The consuming Editor owns visual interaction only. It converts canonical owner values losslessly, retains unknown uneditable fields, never constructs authority or edits another scope. The source owns all merge/operation, checkpoint, calculation and life cycle semantics. Contract doubles reproduce scope concealment, permit/deny, deduplication, accepted vs durable vs committed, replay/expiry, failure and uncertainty; no runtime production bypass. Real-provider implementation evidence remains future work.
