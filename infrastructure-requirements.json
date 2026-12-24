@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "artefact": "publisher",
+  "requirements": [
+    {
+      "id": "application-postgresql",
+      "kind": "postgresql",
+      "port": "pool",
+      "contract": "CONTRACT.md",
+      "compatibility": "PostgreSQL 18; schema owned by Publisher; append-only migrations through a migration role; a runtime role without definition rights; transactions, row locks and advisory locks; encryption at rest and verified backup and restore",
+      "optional": false,
+      "failureBehavior": "Composition fails when the database is missing. When it fails later, refuse the affected operation as unavailable, record nothing and report no success."
+    }
+  ]
+}

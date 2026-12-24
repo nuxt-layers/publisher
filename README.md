@@ -4,9 +4,19 @@ Nuxt foundation layer for publishing: which version of which document is publish
 
 A headless platform foundation layer (ADR-0009): it draws nothing. It reaches Authorisation, the approvals process, the asset store and the title template only through ports the host supplies, and imports no other layer, only the stateless `rich-text` library.
 
-**Composing it?** Read [CONTRACT.md](CONTRACT.md), the one-page host contract, and nothing else ([changelog](CHANGELOG.md)).
+It provides document types, versioning, approval, scheduling, addresses, links, listings, feeds, export and import and personal-data handling. Its contract also specifies locale variants, collaborative authoring, workbooks and whiteboards, restricted types and member contributions, which are not yet built: the contract marks them.
 
-**Documents:** the host [contract](CONTRACT.md), the maintainers' [contract](docs/contracts.md), the [threat model](docs/threat-model.md), the [storage register](STORAGE-REGISTER.md), the [plan](PLAN.md) and the [manifest](capability.json).
+## Install
+
+```json
+"@nuxt-layers/publisher": "github:nuxt-layers/publisher#master"
+```
+
+Add it to `extends`, then compose it in one server plugin with a PostgreSQL pool, your document types, a caller resolver and an access decision. [CONTRACT.md](CONTRACT.md) §3 shows the call, and `examples/minimal-host` is a complete small host.
+
+## Documents
+
+[Contract](CONTRACT.md) (what consumers build against), [agent instructions](AGENTS.md), [contributing](CONTRIBUTING.md), [security](SECURITY.md), [changelog](CHANGELOG.md), [plan](PLAN.md), [resources](RESOURCES.md), [storage register](STORAGE-REGISTER.md), [threat model](docs/threat-model.md) and [maintainers' notes](docs/contracts.md). Declarations: [capability](capability.json), [infrastructure](infrastructure-requirements.json) and [toolchain](toolchain.json).
 
 ## Terms
 
@@ -18,7 +28,7 @@ A headless platform foundation layer (ADR-0009): it draws nothing. It reaches Au
 | **Site** | One publishing space: a set of documents with their own addresses, belonging to one owner. The application decides where it is served: its own domain, a subdomain, or a path within the main application. Publisher keeps only the site's identifier |
 | **Type** | A kind of document the application registers, such as an article, with its fields and rules |
 | **Document** | One item of a type on a site, with its status and every saved version |
-| **Version** | One saved state of a document's content. Every save makes a new version |
+| **Version** | One saved, unchanging state of a document's content |
 | **Status** | Where a document is in its lifecycle: draft, in review, scheduled, published or archived |
 | **Address** | The path at which a published document is served on its site |
 
@@ -38,23 +48,17 @@ A headless platform foundation layer (ADR-0009): it draws nothing. It reaches Au
 | The site shell, routes, every screen, contact forms and sending mail | The host, a kit or `ui` |
 | Images and files | The host's asset store: the publisher holds references only |
 | People's names | Profile, asked by the host's screens |
-| Who may do what, and approvals | The host, through the access-decision and approval ports |
+| Who may do what, and approvals | Authorisation and Workflow, through ports |
 | Editing content: forms, rich-text editing, authoring | `content-editor`, or the host's own form controls; the server checks every save |
 
-## Interfaces
+## Dependencies
 
-| Direction | Interface | Purpose |
-|---|---|---|
-| Consumes from the host | `composePublisher`'s `types` | The document types: fields (formatted ones by profile), address, listing, lifecycle, personal data |
-| Consumes from the host | Database, user resolver, site resolver, access decision, approval, clock, event sink, asset resolver, title template | Storage under ADR-0002; the signed-in user; the site; permissions; consent to publish; time; events; images; titles |
-| Provides to the host's screens | The HTTP API and `usePublisher()`, its typed client | Data and actions; content as `rich-text` safe trees |
-| Provides to the host's server | `getPublishedDocument`, `listPublishedDocuments`, feeds, sitemap entries, export and import, personal-data export and erasure, maintenance | Reading, seeding and data-subject requests |
-| Publishes | `publisher.*` events | Identifiers, codes and times only |
+Required: a PostgreSQL pool, the host's document types, a signed-in caller (Authentication) and an access decision (Authorisation). The HTTP API also needs a site resolver. Everything else, such as Workflow for approval, Media for images, Clock and Message Queue, is needed only by the features that use it: see [CONTRACT.md](CONTRACT.md) §23.
 
 ## Development
 
-Use the Node in `.node-version` with Corepack, which supplies the pnpm in `packageManager`: `corepack enable`, `pnpm install`, `pnpm dev:prepare`, then `pnpm check` (type check and tests). Database suites need `PUBLISHER_TEST_DATABASE_URL`, the admin URL of a disposable PostgreSQL 16. `python3 scripts/check_markdown.py` checks the documentation.
+[AGENTS.md](AGENTS.md) gives the toolchain and verification commands.
 
 ## Governing decisions
 
-ADR-0002 and ADR-0006 (persistence), ADR-0008 (delivery), ADR-0009 (headless), ADR-0010 (documents), ADR-0011 (rich text), ADR-0012 (composition) and ADR-0013 (toolchain), with the security, privacy and layer standards. [RESOURCES.md](RESOURCES.md) lists each with the revision relied on.
+ADR-0002 and ADR-0006 (persistence), ADR-0008 (delivery), ADR-0009 (headless), ADR-0010 (documents), ADR-0011 (rich text), ADR-0012 (composition) and ADR-0013 (toolchain), with the capability, security and privacy standards. [RESOURCES.md](RESOURCES.md) lists each.

@@ -4,19 +4,271 @@
   "version": "0.0.0",
   "classification": "platform",
   "provides": [
-    { "capability": "PublisherService", "contractVersion": "2" }
+    {
+      "capability": "PublisherService",
+      "contractVersion": "2",
+      "interfaces": [
+        "document-definition",
+        "document-revision",
+        "publication-approval",
+        "publication-lifecycle",
+        "publication-query",
+        "member-contribution-intake",
+        "collaborative-authoring",
+        "structured-document-content",
+        "source-events",
+        "publication-errors",
+        "publisher-configuration",
+        "publisher-resources",
+        "publication-report",
+        "publication-work",
+        "publication-exchange",
+        "publication-http"
+      ]
+    }
   ],
   "requires": [
-    { "capability": "Database", "contractVersion": "1", "optional": false },
-    { "capability": "DocumentTypes", "contractVersion": "1", "optional": false },
-    { "capability": "Access", "contractVersion": "1", "optional": false },
-    { "capability": "Caller", "contractVersion": "1", "optional": true },
-    { "capability": "Site", "contractVersion": "1", "optional": true },
-    { "capability": "Approval", "contractVersion": "1", "optional": true },
-    { "capability": "Clock", "contractVersion": "1", "optional": true },
-    { "capability": "Events", "contractVersion": "1", "optional": true },
-    { "capability": "AssetResolver", "contractVersion": "1", "optional": true },
-    { "capability": "TitleTemplate", "contractVersion": "1", "optional": true },
-    { "capability": "Policy", "contractVersion": "1", "optional": true }
-  ]
+    {
+      "capability": "Database",
+      "contractVersion": "1",
+      "optional": false,
+      "purpose": "Publisher's own PostgreSQL schema through a host-supplied pool."
+    },
+    {
+      "capability": "DocumentTypes",
+      "contractVersion": "1",
+      "optional": false,
+      "purpose": "The host's document type declarations."
+    },
+    {
+      "capability": "Authentication",
+      "contractVersion": "^1",
+      "optional": false,
+      "purpose": "The trusted caller of every protected operation."
+    },
+    {
+      "capability": "Authorisation",
+      "contractVersion": "^5",
+      "optional": false,
+      "purpose": "Server-side access decisions and permission registration."
+    },
+    {
+      "capability": "Site",
+      "contractVersion": "1",
+      "optional": true,
+      "purpose": "Site resolution for the HTTP API."
+    },
+    {
+      "capability": "Clock",
+      "contractVersion": "^1",
+      "optional": true,
+      "purpose": "Trusted time for schedules and expiry; the system clock is used when omitted."
+    },
+    {
+      "capability": "Workflow",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "purpose": "Approval and contribution procedure, for types that require them."
+    },
+    {
+      "capability": "Media",
+      "contractVersion": "^1",
+      "optional": true,
+      "purpose": "Asset eligibility, reservation and reference verification."
+    },
+    {
+      "capability": "Scheduler",
+      "contractVersion": "^1",
+      "optional": true,
+      "purpose": "Runs maintenance and relay tasks."
+    },
+    {
+      "capability": "MessageQueue",
+      "contractVersion": "^1",
+      "optional": true,
+      "purpose": "Delivery of source events."
+    },
+    {
+      "capability": "Policy",
+      "contractVersion": "1",
+      "optional": true,
+      "purpose": "Preservation holds."
+    },
+    {
+      "capability": "TitleTemplate",
+      "contractVersion": "1",
+      "optional": true,
+      "purpose": "Page titles."
+    },
+    {
+      "capability": "Privacy",
+      "contractVersion": "^1",
+      "optional": true,
+      "purpose": "Rights requests and privacy gates."
+    },
+    {
+      "capability": "LegalCompliance",
+      "contractVersion": "^1",
+      "optional": true,
+      "purpose": "Legal publication gates."
+    },
+    {
+      "capability": "Moderation",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "purpose": "Moderation gates."
+    },
+    {
+      "capability": "ContentSecurity",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "purpose": "Content safety gates."
+    },
+    {
+      "capability": "Audit",
+      "contractVersion": "^1",
+      "optional": true,
+      "purpose": "Evidence custody for risk-selected operations."
+    },
+    {
+      "capability": "Logging",
+      "contractVersion": "^1",
+      "optional": true,
+      "purpose": "Redacted diagnostics."
+    },
+    {
+      "capability": "Configuration",
+      "contractVersion": "^2",
+      "optional": true,
+      "purpose": "Governed setting overrides."
+    },
+    {
+      "capability": "Profile",
+      "contractVersion": "^2",
+      "optional": true,
+      "purpose": "Permitted byline names."
+    },
+    {
+      "capability": "Metadata",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "purpose": "Taxonomy terms referenced by types."
+    },
+    {
+      "capability": "Export",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "purpose": "Generated file formats."
+    },
+    {
+      "capability": "RichText",
+      "contractVersion": "^1",
+      "optional": false,
+      "purpose": "The formatted-field library."
+    }
+  ],
+  "publicExports": [
+    ".",
+    "./contracts",
+    "./examples",
+    "./testing"
+  ],
+  "ports": [
+    {
+      "port": "pool",
+      "optional": false
+    },
+    {
+      "port": "types",
+      "optional": false
+    },
+    {
+      "port": "resolveCaller",
+      "optional": false
+    },
+    {
+      "port": "decide",
+      "optional": false
+    },
+    {
+      "port": "resolveSite",
+      "optional": true
+    },
+    {
+      "port": "now",
+      "optional": true
+    },
+    {
+      "port": "approval",
+      "optional": true
+    },
+    {
+      "port": "policy",
+      "optional": true
+    },
+    {
+      "port": "assets",
+      "optional": true
+    },
+    {
+      "port": "titleTemplate",
+      "optional": true
+    },
+    {
+      "port": "publish",
+      "optional": true
+    },
+    {
+      "port": "resolveScope",
+      "optional": true
+    },
+    {
+      "port": "media",
+      "optional": true
+    },
+    {
+      "port": "gates",
+      "optional": true
+    },
+    {
+      "port": "contributions",
+      "optional": true
+    },
+    {
+      "port": "audit",
+      "optional": true
+    },
+    {
+      "port": "configuration",
+      "optional": true
+    },
+    {
+      "port": "diagnostics",
+      "optional": true
+    },
+    {
+      "port": "bylines",
+      "optional": true
+    },
+    {
+      "port": "vocabulary",
+      "optional": true
+    },
+    {
+      "port": "fileGenerator",
+      "optional": true
+    }
+  ],
+  "integration": {
+    "contract": "CONTRACT.md",
+    "composition": "composePublisher",
+    "http": "/api/publisher",
+    "client": "usePublisher",
+    "testing": "@nuxt-layers/publisher/testing"
+  }
 }
