@@ -153,3 +153,40 @@ export namespace PrivacyBinding {
 ```
 
 The composed provider exposes the matching PrivacyBinding interface via its server-only `privacy` facet (or typed binding adapter for direct-source composition). Only authorised registered owner operations are admitted. Provider-specific data and receipts remain provider-owned; mapping must preserve all negative and uncertain outcomes. Independent substitutes assert exact reference/scope/identity, refusal, stale/unknown evidence and idempotency where applicable; production activation requires accepted compatible implementation and evidence.
+
+## Comments Engine source eligibility binding (target version 1)
+
+Compatibility 1, target server-only projection for Comments Engine. This is additive to existing public interfaces and is not implementation or acceptance evidence. It is a reusable owner-supplied binding of the named conceptual operations, not a new browser endpoint, host business adapter or reverse dependency. No private imports.
+ 
+```ts
+type Id = string
+type Token = string
+type Instant = string
+type Scope = { installationId: Id; ownership: 'installation' } |
+  { installationId: Id; ownership: 'group'; tenantId: Id; groupId: Id }
+type Resolution<T> = {status:'qualified';value:T;validUntil:Instant} |
+  {status:'absent'|'denied'|'unknown'}
+```
+
+UUIDs canonical RFC 9562; tokens non-empty and at most 256 UTF-8 bytes; times UTC ISO 8601. Closed version-1 objects; reject malformed, unknown fields and mismatched scope. Caller/workload, permissions, current standing and assurance come from verified server context bound at composition, never a supplied ID or token. A qualified response expires at the earliest source, policy, evidence or authority expiry. Absent/denied/unknown never grants permission; conceal inaccessible existence. Bounded requests and deadlines; unknown commitment requires lookup/reconciliation of the original operation, never new-key retry. Independent test doubles reproduce permission, scope, expiry, invalidation, failure and uncertain outcomes; no production substitute.
+
+The approved Publisher record §3 publication-query (getPublishedDocument, revalidateVisibility) owns current publication and visibility. Comments Engine owns discussion creation, lock, contribution authority and moderation. This owner-supplied projection derives exact current target facts from the source, its explicit per-type/site discussion opt-in and live disclosure policy. Existing public/draft/preview/Privacy contracts do not change.
+
+```ts
+type TargetKey={owner:Token;type:Token;id:string}
+type Subject={kind:'person'|'service';id:Id}|{kind:'anonymous'}
+type Caller={subject:Subject;installationId:Id;activeScope:Scope;
+ standing:'active'|'anonymous';assurance:'aal1'|'aal2'|null;
+ phishingResistant:boolean;authenticatedAt?:Instant;expiresAt:Instant;assertionRef?:Token}
+type Action='read'|'own.read'|'history.read'|'contribute'|'own.edit'|'own.withdraw'|
+ 'appreciate'|'report'|'manage'|'policy.manage'|'moderate'|'evidence.read'|
+ 'operation.read'|'rights.manage'|'report.read'|'operate'|'service.enforce'|
+ 'service.assess'|'service.source'|'service.work'|'service.discover'|'service.federate'
+type TargetFacts={scope:Scope;visibilityRevision:Token;resourceRevision?:Token;
+ exists:boolean;audience:'public'|'protected'|'withdrawn';eligible:boolean;discussionAllowed:boolean}
+interface PublisherCommentTargetBinding {
+ resolve(caller:Caller,target:TargetKey,action:Action):Promise<Resolution<TargetFacts>>
+}
+```
+
+Bind a registered Publisher owner/type/site/locale source key to the immutable document/publication identity, not a path, browser-supplied tenant or draft. Verify caller assertion and current owning scope, real group or installation ownership, and source permissions for the requested purpose/action. Never return private draft or preview, unpublished, superseded, held, restricted or concealed resource existence to an ineligible caller. Public means genuinely currently public; protected requires current entitlement. Qualified `exists:true` and eligible only for actual source-visible publication; source discussionAllowed only when explicit owner opt-in remains effective. Unknown/absent/denied is not a public pointer. Only qualified allowed service sees withdrawn state for revocation, never ordinary viewer. visibilityRevision changes whenever source visibility, audience, publication, owner or opt-in changes; resourceRevision is the actual immutable published content revision. No stale authority; check before each read, admission and release, and emit scoped source invalidation on withdrawal/hold/opt-out/change. Author withdrawal exception is owned by Comments Engine, not an access grant to Publisher. Comments Engine separately decides discussion eligibility and permissions, including author-specific and moderator actions; Publisher never changes a discussion or decides comment visibility. No reverse dependency.
