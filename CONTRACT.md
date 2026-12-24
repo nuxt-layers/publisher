@@ -120,6 +120,19 @@ interface PostgresPoolLike {
 }
 ```
 
+```ts
+interface PublisherSettings {                      // [T] keys and ranges in §24
+  'api.enabled': boolean; 'publication.defaultLocale': Locale; 'publication.defaultVisibility': 'private' | 'public'
+  'collaboration.autosaveIdleMs': number; 'collaboration.autosaveMaxMs': number
+  'collaboration.checkpointRetentionDays': number; 'collaboration.participantLimit': number
+  'limits.snapshotBytes': number; 'limits.batchItems': number; 'limits.pageSize': number
+  'maintenance.intervalSeconds': number; 'maintenance.receiptRetentionDays': number
+}
+declare class PublisherCompositionError extends Error { constructor(port: string, detail?: string); readonly port: string }
+declare class PublisherFailure extends Error { constructor(code: string, reason?: string)
+  readonly code: string; readonly reason?: string }   // codes and reasons in §20
+```
+
 `composePublisher` runs Publisher's append-only migrations (once, even when instances race) and checks the composition. A missing required port throws `PublisherCompositionError { port: string }`; stored documents of an unregistered type, or a declared rule that cannot be enforced, fail start-up. Nothing falls back: there is no in-memory or file store, default type or default key. Calling it again replaces the composition.
 
 ## 4. Common types and rules
@@ -187,6 +200,15 @@ declare function buildPublisherRegistry(d: readonly PublisherTypeDeclarationInpu
 ```
 
 Refused at start-up: an invalid or duplicate declaration; non-strict or unbounded `fields`; more than 20 formatted fields; a named field that is missing or the wrong shape; **[T]** a constraint that cannot be enforced, a restricted type with a path address or public search fields, or a feature whose ports are not composed.
+
+```ts
+type PublisherTypeDeclaration = Required<Pick<PublisherTypeDeclarationInput, 'type' | 'label' | 'fields' | 'address'>>
+  & PublisherTypeDeclarationInput                  // every default filled in
+  & { jsonSchema: object; richTextFields: { path: string; profile: 'inline' | 'block' | 'document'; max: number }[] }
+type PublisherRegistry = ReadonlyMap<TypeKey, PublisherTypeDeclaration>
+type PublisherPermissionAction = 'view-draft' | 'edit' | 'publish' | 'delete'
+  | 'operate' | 'report' | 'read' | 'contribute' | 'contribution-own' | 'include'   // [T] after 'delete'
+```
 
 Rules:
 
@@ -517,6 +539,19 @@ Submission needs `contribute` and membership of the document's owner group. Per 
 ## 17. Import, export and source candidates
 
 `PublisherBundle`: `{ format: 'nuxt-layers.publisher'; version: 1; exportedAt; types; documents }`, each document with its envelope, every revision's content and its redirects. Import (also how a host seeds content) is into documents that do not exist, checks every revision as a save would, is all or nothing, and writes `publisher.content-imported`.
+
+```ts
+interface PublisherBundle { format: 'nuxt-layers.publisher'; version: 1; exportedAt: Instant; types: TypeKey[]
+  documents: PublisherBundleDocument[] }
+interface PublisherBundleDocument { id: PublisherId; type: TypeKey; status: PublisherStatus
+  publishedVersion: number | null; reviewVersion: number | null; publishAt: Instant | null; unpublishAt: Instant | null
+  createdAt: Instant; updatedAt: Instant; publishedAt: Instant | null
+  versions: { version: number; savedAt: Instant; savedBy: PublisherId | null; restoredFrom: number | null
+    content: PublisherContent }[]                  // at least one
+  redirects: SitePath[] }
+interface PublisherPersonExport { format: 'nuxt-layers.publisher.person'; version: 1; identityId: PublisherId
+  exportedAt: Instant; documents: (PublisherBundleDocument & { siteId: SiteId })[] }
+```
 
 **[T]** Inspect first (`inspectContentImport` → digest, problems, collisions, losses), then commit that digest (`import-changed` otherwise) as **drafts with new ids**: internal references are remapped, destination references reauthorised, and no foreign approval, consent, address or publication state is trusted. Commit is atomic per document and reports each as committed, refused or unknown. Over HTTP, batches are ≤100 items and 20 MiB; larger exports are jobs (≤100 MiB) with an expiring result. The existing server function `importPublisherContent` keeps its trusted seeding behaviour.
 
