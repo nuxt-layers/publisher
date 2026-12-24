@@ -4,13 +4,13 @@ The external documents this repository relies on. Other documents name these ent
 
 ## Governing architecture
 
-Normative. Each link is pinned to the revision reviewed; a later accepted revision still governs. The conceptual design link is pinned to the revision this contract was written from, which is proposed to the architecture repository and not yet accepted.
+Normative. Each link is pinned to the revision reviewed; a later accepted revision still governs.
 
 | Entry | Governs | Verified reference |
 |---|---|---|
 | Architecture instructions | Machine-assisted development entry point | [AGENTS.md](https://github.com/nuxt-layers/architecture/blob/5e3e7ae16ed7babb6fc0157a0ea11b4eca55f87e/AGENTS.md) |
 | Development protocol | Development method and acceptance gates | [CONTRIBUTING.md](https://github.com/nuxt-layers/architecture/blob/5e3e7ae16ed7babb6fc0157a0ea11b4eca55f87e/CONTRIBUTING.md) |
-| Publisher conceptual design | Ownership, operations, rules and acceptance | [capability-record.md](https://github.com/nuxt-layers/architecture/blob/0d8bd21519d75de4ffe947280ccfd1e34daf6370/docs/capabilities/publisher/capability-record.md) |
+| Publisher conceptual design | Ownership, operations, rules and acceptance | [capability-record.md](https://github.com/nuxt-layers/architecture/blob/adfa1eb27714c1a68fb99d628b5bc174ab74b1f4/docs/capabilities/publisher/capability-record.md) |
 | Declaration schemas | Manifest, infrastructure and toolchain shapes | [README.md](https://github.com/nuxt-layers/architecture/blob/5e3e7ae16ed7babb6fc0157a0ea11b4eca55f87e/schemas/README.md) |
 | ADR-0002 | The host passes a pool; Publisher owns its schema | [ADR-0002-composition-supplied-persistence-and-capability-owned-schemas.md](https://github.com/nuxt-layers/architecture/blob/5e3e7ae16ed7babb6fc0157a0ea11b4eca55f87e/docs/decisions/ADR-0002-composition-supplied-persistence-and-capability-owned-schemas.md) |
 | ADR-0006 | PostgreSQL, the runtime role and the outbox | [ADR-0006-polyglot-persistence-and-data-store-security.md](https://github.com/nuxt-layers/architecture/blob/5e3e7ae16ed7babb6fc0157a0ea11b4eca55f87e/docs/decisions/ADR-0006-polyglot-persistence-and-data-store-security.md) |
