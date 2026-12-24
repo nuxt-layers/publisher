@@ -80,6 +80,13 @@ The HTTP API, under `/api/publisher`: `GET /resolve`, `GET /documents`, `GET /fe
 
 Errors are `{ code, reason? }`: `unauthenticated` 401, `forbidden` 403, `not-found` 404, `insufficient-assurance` 403, `validation-failed` 400 (a content problem such as `not-in-profile`, `image-without-alt`, `unknown-type`), `conflict` 409 (`version-stale`, `invalid-transition`, `address-taken`, `review-required`, `approval-missing`, `consent-missing`, `scheduling-disabled`, `still-linked`, `held`, `erased`), `unavailable` 503. A server function throws `PublisherFailure` with the same `code` and `reason`.
 
+## Content admission (specified, not yet implemented)
+
+Do not rely on this section until the changelog records it as implemented.
+
+- **Your schema guards every way in.** A type's `fields` schema, refinements included, runs on create, save, restore, import, submit, publish and scheduled publish, whether called through HTTP or a server function. Content that fails is `validation-failed`; a scheduled document that fails stays `scheduled` while the others publish. Keep the schema synchronous, deterministic and without side effects. Reading does not check again. Today only create, save, restore and import run it.
+- **Structured values.** `publisherStructuredSchema({ maxBytes, maxDepth, maxNodes, schema })` declares a field holding a bounded JSON tree with record maps or recursion, at most 1 MiB, 64 deep and 100,000 values. Publisher checks the limits, then your `schema`. It does not discover or render rich text inside it. Today records are refused at start-up; do not use `z.unknown()` or `z.any()` to get round that, as they will be refused.
+
 ## Permissions
 
 Four per registered type, from `publisherPermissions(usePublisherRegistry())`, for Authorisation's catalogue, which sets each one's risk and step-up. Approvers are the approvals process's rule.
