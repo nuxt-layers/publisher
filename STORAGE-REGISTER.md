@@ -26,6 +26,10 @@
 | `outbox` | Events written in the same transaction as each change, for the host's relay | Event JSON: identifiers, codes, counts and times only, never content; when written and when relayed | `publisher.person-erased` carries the erased person's identity identifier | Relayed rows are kept. No deletion is implemented. Unverified whether erasure should also remove earlier events about that person's documents |
 | `migration` | Which migrations have run | Migration id and time | None | Kept for the life of the schema |
 
+## Not yet stored
+
+The target contract's locale variants, receipts, restrictions, contributions, working sessions, checkpoints and work items are not implemented, so none has a table. Each is registered here when its migration is added.
+
 ## Client side
 
 None. `usePublisher()` holds no cookies, local or session storage, IndexedDB or cache. Any storage a host's screens add is the host's to register.
