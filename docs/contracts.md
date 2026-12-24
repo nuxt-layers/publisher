@@ -43,7 +43,7 @@ Registered once at start-up as `composePublisher`'s `types`. Each declaration is
 
 A declaration is refused at start-up, failing closed, when it is invalid against the meta-schema; when its `fields` is not a strict object or holds an unbounded string, array or record; when it has more than 20 formatted fields; when a filterable, subject or consent field does not exist or has the wrong shape. Two declarations of one `type` are refused likewise. `definePublisherDocumentType` types a declaration without registering it.
 
-**Structured values** (specified, not yet implemented). Some content is a bounded tree whose shape a record-free zod object cannot describe, such as nested blocks with named properties. A type declares such a field with `publisherStructuredSchema({ maxBytes, maxDepth, maxNodes, schema })`:
+**Structured values.** Some content is a bounded tree whose shape a record-free zod object cannot describe, such as nested blocks with named properties. A type declares such a field with `publisherStructuredSchema({ maxBytes, maxDepth, maxNodes, schema })`:
 
 | Option | Meaning |
 |---|---|
@@ -52,7 +52,7 @@ A declaration is refused at start-up, failing closed, when it is invalid against
 | `maxNodes` | Every value and container counted once, 1 to 100,000 |
 | `schema` | The host's synchronous zod schema for the value, which may use records, recursion and refinements |
 
-The value must be JSON data: no cycles, accessors, non-finite numbers or the keys `__proto__`, `constructor` and `prototype`. The three limits are checked first, so `schema` only ever sees a value within them. The registry accepts the field in place of its own bounds check and describes it in the JSON Schema as an opaque value with those limits. Rich text inside a structured value is not a formatted field: it is not discovered, checked or rendered by the publisher, so the host's `schema` checks it and whoever draws it reads it safely. Every other unbounded or untyped field, `z.unknown()` and `z.any()` included, is refused at start-up.
+The value must be JSON data: no cycles, accessors, non-finite numbers or the keys `__proto__`, `constructor` and `prototype`. The three limits are checked first, so `schema` only ever sees a value within them; a failure is `structured-not-json`, `structured-too-large`, `structured-too-deep`, `structured-too-many-nodes` or the schema's own code. The value is stored as given: the schema's defaults, stripping and transforms change nothing. Chain no checks on the returned field (optional, nullable and a bounded array are fine); they belong in `schema`. The registry accepts the field in place of its own bounds check and describes it in the JSON Schema as an opaque value with those limits. Rich text inside a structured value is not a formatted field: it is not discovered, checked or rendered by the publisher, so the host's `schema` checks it and whoever draws it reads it safely. Every other unbounded or untyped field, `z.unknown()` and `z.any()` included, is refused at start-up.
 
 ### 3.2 Addresses
 
@@ -124,7 +124,7 @@ Not Publisher's. Content from people who are not editors arrives through the hos
 
 For types with `lifecycle.scheduling`, `publish` may carry `publishAt` (in the future: `scheduled`) and `unpublishAt` (after `publishAt` and now). Otherwise either is `conflict`, `scheduling-disabled`. `runPublisherMaintenance()`, run by the host on a schedule (never an endpoint), publishes `scheduled` documents whose `publishAt` the clock has reached and archives `published` documents whose `unpublishAt` it has reached (`PUBLISHER_SCHEDULED_TRANSITIONS`), and not before. The schedule's consent and permission were checked when it was set; maintenance checks the approval's digest again and leaves a document scheduled if it no longer holds.
 
-**Every path that accepts or exposes content runs the type's current `fields` schema, refinements included** (specified; `publish` and maintenance do not yet do so). A host may rely on this to enforce its own admission rules, whichever caller or endpoint acts:
+**Every path that accepts or exposes content runs the type's current `fields` schema, refinements included**. A host may rely on this to enforce its own admission rules, whichever caller or endpoint acts:
 
 | Path | When the stored or given content fails |
 |---|---|
@@ -135,7 +135,7 @@ For types with `lifecycle.scheduling`, `publish` may carry `publishAt` (in the f
 | `publish`, immediate or scheduling | `validation-failed`; status and published version unchanged |
 | Maintenance reaching `publishAt` | The document stays `scheduled`, is not published, and the run continues with the others |
 
-The schema must be synchronous, deterministic and free of side effects; one that throws or is asynchronous is `unavailable` and nothing changes. The problem reported is the failing issue's code, never a value. Reading does not check again: a version published under an earlier schema stays published until it is unpublished or replaced, so a host that tightens a schema checks it where it draws.
+The schema must be synchronous, deterministic, free of side effects and accept its own output; one that throws or is asynchronous is `unavailable` and nothing changes. The problem reported is the failing issue's code, never a value. Reading does not check again: a version published under an earlier schema stays published until it is unpublished or replaced, so a host that tightens a schema checks it where it draws.
 
 ### 5.5 Versions and history
 

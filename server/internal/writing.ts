@@ -85,6 +85,18 @@ function consentRecorded(declaration: PublisherTypeDeclaration, content: Publish
   return consent !== undefined && consent !== null
 }
 
+/** Whether the type's schema still accepts a stored version; one it does not waits (§5.4). */
+function admissible(declaration: PublisherTypeDeclaration, content: PublisherContent): boolean {
+  try {
+    parseContent(declaration, content)
+    return true
+  }
+  catch (error) {
+    if (error instanceof PublisherFailure) return false
+    throw error
+  }
+}
+
 /** Publishes the newest version now: the address, redirects, links and events (§5.1, §7.2). */
 export async function publishNow(client: Client, row: DocumentRow, version: VersionRow, unpublishAt: Date | null, context: Context): Promise<void> {
   const declaration = declarationOf(row.type)
@@ -170,6 +182,8 @@ export async function transitionDocument(input: { siteId: string, subject: Publi
       }
       case 'submit': {
         if (!declaration.lifecycle.approval || (row.status === 'published' && row.latest_version === row.published_version)) throw new PublisherFailure('conflict', 'invalid-transition')
+        // No consent is asked for content that could never be published.
+        parseContent(declaration, newest.content)
         const approval = usePublisherApproval()
         let approvalId: string
         try {
@@ -216,6 +230,8 @@ export async function transitionDocument(input: { siteId: string, subject: Publi
           if (!await consented(row, newest)) throw new PublisherFailure('conflict', 'approval-missing')
         }
         if (!consentRecorded(declaration, newest.content)) throw new PublisherFailure('conflict', 'consent-missing')
+        // The schema may have changed since the save (§5.4).
+        parseContent(declaration, newest.content)
         if (scheduled) {
           await client.query(`update ${schemaName()}."document" set "status" = 'scheduled', "publish_at" = $2, "unpublish_at" = $3, "updated_at" = $4 where "id" = $1`, [row.id, publishAt, unpublishAt, at])
           await emit(client, 'publisher.document-scheduled', { siteId: row.site_id, documentId: row.id, type: row.type, version: newest.version, publishAt: publishAt.toISOString(), unpublishAt: unpublishAt?.toISOString() ?? null }, context)
@@ -256,6 +272,7 @@ export async function runMaintenance(): Promise<{ published: number, unpublished
       // The schedule's consent is checked again: a version no longer consented to waits.
       if (declaration.lifecycle.approval && !await consented(row, newest)) continue
       if (!consentRecorded(declaration, newest.content)) continue
+      if (!admissible(declaration, newest.content)) continue
       await client.query('savepoint "due"')
       try {
         await publishNow(client, row, newest, row.unpublish_at, context())

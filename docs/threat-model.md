@@ -45,6 +45,7 @@ The publisher decides what a site says in public (a **site** is one publishing s
 | T20 | An import bypasses the checks a save makes | Imports check every version against its type, all or nothing, and only into documents that do not exist | `tests/bundle.test.ts` | Implemented |
 | T21 | One site's drafts, documents, links or administration reached from another (tenant isolation) | Every query names the site; the endpoints take it only from the host's site resolver; ports are told the site; addresses, redirects and `doc:` links resolve within a site; a document on another site is as missing as none | `tests/sites.test.ts`; http "serves and administers each site only on its own hosts" | Implemented |
 | T22 | A document deleted by someone without the right, by mistake, or while a legal hold applies | Delete needs `delete` through `decide`, the newest version as `expectedVersion`, and no hold from the policy port (anything but `false` refuses); it is one transaction and writes `publisher.document-deleted` | `tests/delete.test.ts` | Implemented |
+| T23 | A version reaches readers that the type's schema no longer accepts, or an oversized or hostile structured value is stored | The schema runs on every accepting and publishing path; structured values are JSON data within declared limits, checked before the host's schema; untyped fields are refused at start-up | `tests/admission.test.ts` | Implemented |
 
 ## 4. Gaps and risk treatments
 

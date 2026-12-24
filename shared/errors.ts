@@ -56,6 +56,10 @@ export const PUBLISHER_CONTENT_PROBLEMS = [
   'image-not-asset',
   'images-unavailable',
   'unknown-filter',
+  'structured-not-json',
+  'structured-too-large',
+  'structured-too-deep',
+  'structured-too-many-nodes',
 ] as const
 
 export type PublisherContentProblem = typeof PUBLISHER_CONTENT_PROBLEMS[number]
