@@ -269,6 +269,7 @@
     "composition": "composePublisher",
     "http": "/api/publisher",
     "client": "usePublisher",
-    "testing": "@nuxt-layers/publisher/testing"
+    "testing": "@nuxt-layers/publisher/testing",
+    "editorial": "Version 2 editorial facet is a target contract; legacy published interface remains unchanged; no implementation acceptance."
   }
 }
