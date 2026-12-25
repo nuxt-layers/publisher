@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Recorded Site Hosting's published target contract as the provider of `resolveSite` and `resolveScope`. Documentation only.
 - **Repository prepared for implementation. Documentation and declarations only; no code changed.** `CONTRACT.md` is rewritten as the complete target contract at compatibility version 2, marking what is implemented and what is not. New target: locale variants, request receipts, cancel, rename and address release, eligibility and restrictions, restricted types, type constraints, keyed maps, member contributions, collaborative authoring, workbooks and whiteboards, import inspection, provider facets and reports. The published Privacy publication and Comments Engine eligibility bindings keep their wording and types. The editorial collaboration facet published alongside is kept as the single definition of collaborative and structured content.
 - Added `AGENTS.md`, `CONTRIBUTING.md`, `SECURITY.md`, `infrastructure-requirements.json`, `toolchain.json` and the shared Git and editor files. `CLAUDE.md` now imports `AGENTS.md`.
 - Behaviour that will change compatibly when the target is built: unchanged saves create no version, publishing re-runs the type's schema, archiving also emits `document-archived`, and exposure ends at `unpublishAt` without waiting for maintenance.
