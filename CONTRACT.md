@@ -885,7 +885,8 @@ Matters for other owners. None authorises a workaround; the affected mode stays 
 | Help | Its port's `confirmedRevision` maps to `version`; it should bind restricted articles to a restricted type |
 | Media | Reservation adapter replaces the unreserved-use adapter once implemented |
 | Localisation, Search | Factories above follow their published shapes; verify on implementation |
-| Export, Content Editor, SEO, Moderation, Metadata, Site Hosting | No sufficient public contract yet: the §23 ports state what Publisher needs, for them to adapt to |
+| Export, Content Editor, SEO, Moderation, Metadata | No sufficient public contract yet: the §23 ports state what Publisher needs, for them to adapt to |
+| Site Hosting | Its target `publisherSitePorts` adapter answers `resolveSite` and `resolveScope`. Installation sites have no `PublisherScope`, so features that need tenant or owner group are refused for them |
 | Comments Engine | §36 needs an explicit per-type and site discussion opt-in and a composed facet to expose the binding; neither is specified yet, so `discussionAllowed` stays false |
 | Content Editor | §37 documents carry a full `scope`, so composing the editorial facet needs `resolveScope` |
 | Content Security | §38 names `SourceInspectionPort` and related types that its published contract does not yet define; screening stays unavailable, and publication that requires it is refused |
