@@ -1,0 +1,420 @@
+{
+  "schemaVersion": 1,
+  "profile": "conceptual",
+  "id": "publisher",
+  "name": "Publisher",
+  "description": "Owns registered document content, collaborative checkpoints, structured workbooks, whiteboards, slide presentations, semantic diagrams and compatible specialist formats, immutable versions, revision-bound approval, addresses and publication.",
+  "kind": "capability",
+  "subtype": "service",
+  "classification": "platform",
+  "ownership": "domain",
+  "designRecord": "docs/capabilities/publisher/capability-record.md",
+  "provides": [
+    {
+      "id": "document-definition",
+      "type": "service",
+      "description": "document definition within the stated ownership boundary."
+    },
+    {
+      "id": "document-revision",
+      "type": "service",
+      "description": "document revision within the stated ownership boundary."
+    },
+    {
+      "id": "publication-approval",
+      "type": "service",
+      "description": "publication approval within the stated ownership boundary."
+    },
+    {
+      "id": "publication-lifecycle",
+      "type": "service",
+      "description": "publication lifecycle within the stated ownership boundary."
+    },
+    {
+      "id": "publication-query",
+      "type": "service",
+      "description": "publication query within the stated ownership boundary."
+    },
+    {
+      "id": "member-contribution-intake",
+      "type": "service",
+      "description": "Conditional member submissions with durable receipts, Workflow review and revision-conditioned inclusion."
+    },
+    {
+      "id": "collaborative-authoring",
+      "type": "service",
+      "description": "Authorised source-owned sessions, ordered updates, durable checkpoints, commit and recovery."
+    },
+    {
+      "id": "structured-document-content",
+      "type": "data",
+      "description": "Canonical workbook, whiteboard, slide presentation and semantic diagram definitions, accepted specialist-format declarations, source validation, calculation, typed edits and native exchange."
+    },
+    {
+      "id": "source-events",
+      "type": "event",
+      "description": "Versioned committed publication facts and outbox reconciliation."
+    },
+    {
+      "id": "publication-errors",
+      "type": "errors",
+      "description": "Canonical source-owned error definitions and safe outcomes."
+    },
+    {
+      "id": "publisher-configuration",
+      "type": "configuration",
+      "description": "Versioned settings, limits and effective declarations."
+    },
+    {
+      "id": "publisher-resources",
+      "type": "data",
+      "description": "Native help and domain message resource contributions."
+    },
+    {
+      "id": "publication-report",
+      "type": "query",
+      "description": "Scoped native interrogation, reporting and derived discovery contributions."
+    },
+    {
+      "id": "publication-work",
+      "type": "service",
+      "description": "Authorised schedules, maintenance and reconciliation outcomes."
+    },
+    {
+      "id": "publication-exchange",
+      "type": "service",
+      "description": "Scoped source candidate acceptance, import/export and rights execution."
+    },
+    {
+      "id": "publication-http",
+      "type": "http-api",
+      "description": "Optional HTTP mapping of source operations."
+    }
+  ],
+  "requires": [
+    {
+      "id": "authentication",
+      "scope": "Protected operations",
+      "rationale": "Trusted caller and current session authority",
+      "optional": false
+    },
+    {
+      "id": "authorisation",
+      "scope": "Resource and scope enforcement",
+      "rationale": "Current resource access and delegated purpose",
+      "optional": false
+    },
+    {
+      "id": "clock",
+      "scope": "Persisted time and expiry",
+      "rationale": "Qualified timestamps and time eligibility",
+      "optional": false
+    },
+    {
+      "id": "error-normalisation",
+      "scope": "All source outcomes",
+      "rationale": "Canonical safe outcome definitions",
+      "optional": false
+    },
+    {
+      "id": "rich-text",
+      "scope": "Formatted document content",
+      "rationale": "Canonical profile validation",
+      "optional": true,
+      "absenceMode": "Refuse formatted content without compatible validation."
+    },
+    {
+      "id": "audit",
+      "scope": "Risk-selected evidence",
+      "rationale": "Independent evidence custody",
+      "optional": true,
+      "absenceMode": "Block affected risk-selected operation if required guarantee unavailable."
+    },
+    {
+      "id": "media",
+      "scope": "Typed asset references",
+      "rationale": "Authorised live reference eligibility",
+      "optional": true,
+      "absenceMode": "Refuse unresolved required assets and withhold revoked assets."
+    },
+    {
+      "id": "configuration",
+      "scope": "Governed settings",
+      "rationale": "Effective versioned settings",
+      "optional": true,
+      "absenceMode": "Use expressly authorised immutable defaults only; refuse unresolved required policy/settings."
+    },
+    {
+      "id": "workflow",
+      "scope": "Approval types, mandated procedures and enabled member contributions",
+      "rationale": "Exact revision-bound procedure evidence",
+      "optional": true,
+      "absenceMode": "Refuse affected approval-dependent effects and member contributions."
+    },
+    {
+      "id": "scheduler",
+      "scope": "Timed and maintenance work",
+      "rationale": "Due execution and maintenance",
+      "optional": true,
+      "absenceMode": "Refuse timed mode; enforce expiry read gate and report degraded maintenance."
+    },
+    {
+      "id": "privacy",
+      "scope": "Qualified rights and consent",
+      "rationale": "Purpose, rights and retention evidence",
+      "optional": true,
+      "absenceMode": "Refuse affected operation where decision is mandatory."
+    },
+    {
+      "id": "legal-compliance",
+      "scope": "Applicable legal constraints",
+      "rationale": "Qualified preservation and restriction evidence",
+      "optional": true,
+      "absenceMode": "Refuse affected operation where decision is mandatory."
+    },
+    {
+      "id": "content-security",
+      "scope": "Applicable content safety",
+      "rationale": "Revision-bound safety findings",
+      "optional": true,
+      "absenceMode": "Block affected exposure when required findings unavailable."
+    },
+    {
+      "id": "moderation",
+      "scope": "Applicable case restrictions",
+      "rationale": "Qualified restriction decisions",
+      "optional": true,
+      "absenceMode": "Block affected disclosure when required decision unavailable."
+    },
+    {
+      "id": "message-queue",
+      "scope": "Selected event delivery",
+      "rationale": "Transport custody of source events",
+      "optional": true,
+      "absenceMode": "Retain durable outbox; no delivery claim."
+    },
+    {
+      "id": "integrations",
+      "scope": "Selected external syndication",
+      "rationale": "External delivery and withdrawal evidence",
+      "optional": true,
+      "absenceMode": "Local source remains independent; external outcome pending or unknown."
+    },
+    {
+      "id": "localisation",
+      "scope": "Selected translation intake",
+      "rationale": "Proposed reviewed locale candidates",
+      "optional": true,
+      "absenceMode": "No new translated candidate; existing eligible variants remain."
+    },
+    {
+      "id": "metadata",
+      "scope": "Selected taxonomy",
+      "rationale": "Qualified vocabulary references",
+      "optional": true,
+      "absenceMode": "Withhold unresolved optional metadata; refuse required references."
+    },
+    {
+      "id": "profile",
+      "scope": "Selected author presentation",
+      "rationale": "Permitted display name",
+      "optional": true,
+      "absenceMode": "Withhold unqualified byline."
+    },
+    {
+      "id": "logging",
+      "scope": "Operational diagnostics",
+      "rationale": "Independent diagnostic custody",
+      "optional": true,
+      "absenceMode": "Report degradation; do not reverse source outcome."
+    },
+    {
+      "id": "caching",
+      "scope": "Optional derived acceleration",
+      "rationale": "Scoped projection cache",
+      "optional": true,
+      "absenceMode": "Use bounded authoritative queries; never stale authority."
+    },
+    {
+      "id": "export",
+      "optional": true,
+      "interface": "generate-file",
+      "scope": "Enabled structured-document file export",
+      "rationale": "Generate approved workbook, presentation, whiteboard and semantic diagram representations and supported specialist projections using reusable conversion.",
+      "absenceMode": "Generated file formats unavailable; native JSON/CSV/TSV remain."
+    },
+    {
+      "id": "export",
+      "optional": true,
+      "interface": "discover-files",
+      "scope": "Enabled structured-document format discovery",
+      "rationale": "Present supported compatible format pairs and approved loss options.",
+      "absenceMode": "Offer supported native exchange formats only."
+    }
+  ],
+  "relationships": [
+    {
+      "target": "page-builder",
+      "type": "information-exchange",
+      "rationale": "Source-owned public cooperation; see canonical record."
+    },
+    {
+      "target": "content-editor",
+      "type": "information-exchange",
+      "rationale": "Source-owned public cooperation; see canonical record."
+    },
+    {
+      "target": "media",
+      "type": "information-exchange",
+      "rationale": "Source-owned public cooperation; see canonical record."
+    },
+    {
+      "target": "metadata",
+      "type": "information-exchange",
+      "rationale": "Source-owned public cooperation; see canonical record."
+    },
+    {
+      "target": "localisation",
+      "type": "information-exchange",
+      "rationale": "Source-owned public cooperation; see canonical record."
+    },
+    {
+      "target": "moderation",
+      "type": "information-exchange",
+      "rationale": "Source-owned public cooperation; see canonical record."
+    },
+    {
+      "target": "seo",
+      "type": "information-exchange",
+      "rationale": "Source-owned public cooperation; see canonical record."
+    },
+    {
+      "target": "search",
+      "type": "information-exchange",
+      "rationale": "Source-owned public cooperation; see canonical record."
+    },
+    {
+      "target": "privacy",
+      "type": "information-exchange",
+      "rationale": "Source-owned public cooperation; see canonical record."
+    },
+    {
+      "target": "legal-compliance",
+      "type": "information-exchange",
+      "rationale": "Source-owned public cooperation; see canonical record."
+    },
+    {
+      "target": "workflow",
+      "type": "information-exchange",
+      "rationale": "Scoped source-owned cooperation defined in the canonical specification."
+    },
+    {
+      "target": "site-hosting",
+      "type": "information-exchange",
+      "rationale": "Scoped source-owned cooperation defined in the canonical specification."
+    },
+    {
+      "target": "storage",
+      "type": "information-exchange",
+      "rationale": "Scoped source-owned cooperation defined in the canonical specification."
+    },
+    {
+      "target": "content-security",
+      "type": "information-exchange",
+      "rationale": "Scoped source-owned cooperation defined in the canonical specification."
+    },
+    {
+      "target": "audit",
+      "type": "information-exchange",
+      "rationale": "Scoped source-owned cooperation defined in the canonical specification."
+    },
+    {
+      "target": "logging",
+      "type": "information-exchange",
+      "rationale": "Scoped source-owned cooperation defined in the canonical specification."
+    },
+    {
+      "target": "reporting",
+      "type": "information-exchange",
+      "rationale": "Scoped source-owned cooperation defined in the canonical specification."
+    },
+    {
+      "target": "message-queue",
+      "type": "information-exchange",
+      "rationale": "Scoped source-owned cooperation defined in the canonical specification."
+    },
+    {
+      "target": "scheduler",
+      "type": "information-exchange",
+      "rationale": "Scoped source-owned cooperation defined in the canonical specification."
+    },
+    {
+      "target": "integrations",
+      "type": "information-exchange",
+      "rationale": "Scoped source-owned cooperation defined in the canonical specification."
+    },
+    {
+      "target": "profile",
+      "type": "information-exchange",
+      "rationale": "Scoped source-owned cooperation defined in the canonical specification."
+    },
+    {
+      "target": "federation",
+      "type": "information-exchange",
+      "rationale": "Scoped source-owned cooperation defined in the canonical specification."
+    },
+    {
+      "target": "comments-engine",
+      "type": "information-exchange",
+      "rationale": "Scoped source-owned cooperation defined in the canonical specification."
+    },
+    {
+      "target": "location",
+      "type": "information-exchange",
+      "rationale": "Scoped source-owned cooperation defined in the canonical specification."
+    },
+    {
+      "target": "gallery",
+      "type": "information-exchange",
+      "rationale": "Scoped source-owned cooperation defined in the canonical specification."
+    },
+    {
+      "target": "help",
+      "type": "information-exchange",
+      "rationale": "Scoped source-owned cooperation defined in the canonical specification."
+    },
+    {
+      "target": "caching",
+      "type": "information-exchange",
+      "rationale": "Scoped source-owned cooperation defined in the canonical specification."
+    },
+    {
+      "target": "export",
+      "type": "interface-consumption",
+      "interface": "generate-file",
+      "rationale": "Generate bytes from an authorised source projection without transferring ownership."
+    },
+    {
+      "target": "export",
+      "type": "interface-consumption",
+      "interface": "discover-files",
+      "rationale": "Discover selected available source-compatible generation modes."
+    }
+  ],
+  "governingDecisions": [
+    "ADR-0001",
+    "ADR-0002",
+    "ADR-0006",
+    "ADR-0008",
+    "ADR-0009",
+    "ADR-0011",
+    "ADR-0012",
+    "ADR-0016",
+    "ADR-0017",
+    "ADR-0018",
+    "ADR-0019",
+    "ADR-0022"
+  ],
+  "unresolvedRelationships": [],
+  "presentation": "none"
+}
